@@ -50,11 +50,19 @@ import {
 import './AdminPage.css';
 import AccidentReport from '../components/AccidentReport';
 import DiseaseOpinionReport from '../components/DiseaseOpinionReport';
+import AccidentRegistry from '../components/AccidentRegistry';
 import { getCaseKind } from '../utils/diseaseOpinion';
 import { formatDateKo, formatTenure } from '../utils/accidentReport';
 
 type AdminTab =
-  'workstops' | 'suggestions' | 'accidents' | 'staff' | 'sites' | 'completed' | 'backup';
+  | 'workstops'
+  | 'suggestions'
+  | 'accidents'
+  | 'registry'
+  | 'staff'
+  | 'sites'
+  | 'completed'
+  | 'backup';
 
 interface AdminPageProps {
   /** 현장 상세로 바로 이동할 수 있도록 siteId/tab 까지 받습니다. */
@@ -690,6 +698,12 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
             사고사례 ({accidentCases.length})
           </button>
           <button
+            className={`tab ${activeTab === 'registry' ? 'active' : ''}`}
+            onClick={() => setActiveTab('registry')}
+          >
+            📋 통합 목록
+          </button>
+          <button
             className={`tab ${activeTab === 'staff' ? 'active' : ''}`}
             onClick={() => setActiveTab('staff')}
           >
@@ -740,6 +754,21 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
           {activeTab === 'accidents' && (
             <button className="btn-manage btn-add-sample" onClick={handleAddSampleAccident}>
               🧪 테스트 사고사례 추가
+            </button>
+          )}
+          {activeTab === 'registry' && (
+            <button
+              className="btn-manage btn-info"
+              onClick={() =>
+                alert(
+                  '전사 사고사례 통합 목록입니다.\n\n' +
+                    '· 구분(사고/질병) · 현장 · 심각도 · 원인 분류 · 검토 상태 · 기간으로 걸러 볼 수 있습니다.\n' +
+                    '· 지금 화면에 보이는 목록 그대로 CSV 로 내려받아 엑셀에서 활용할 수 있습니다.\n' +
+                    '· 줄을 누르면 유형에 맞는 A4 서류가 열립니다.',
+                )
+              }
+            >
+              ℹ️ 통합 목록 안내
             </button>
           )}
           {(activeTab === 'workstops' || activeTab === 'suggestions') && (
@@ -1349,6 +1378,28 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Accident Registry Tab — 전사 통합 목록 (필터·검색·정렬·CSV) */}
+        {activeTab === 'registry' && (
+          <div className="content-section">
+            <AccidentRegistry
+              cases={accidentCases}
+              onOpenReport={accident => setReportCase(accident)}
+              onStatusChange={handleAccidentStatusChange}
+              onDelete={accident =>
+                handleDelete(
+                  'accident',
+                  accident.id,
+                  `${accident.siteName} - ${
+                    getCaseKind(accident) === '질병'
+                      ? accident.diseaseOpinion?.diseaseName || '질병'
+                      : accident.accidentType
+                  }`,
+                )
+              }
+            />
           </div>
         )}
 
