@@ -1,0 +1,126 @@
+/* ------------------------------------------------------------------ */
+/* 경향분석 · 경영자검토 입력 (사고·질병 작성 서식 공용)                */
+/* ------------------------------------------------------------------ */
+
+.raf-section {
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--line2, #e5e7eb);
+  border-radius: 10px;
+  background: #fafbfc;
+}
+
+.raf-section-title {
+  margin: 0 0 0.25rem;
+  padding-bottom: 0.4375rem;
+  border-bottom: 1.5px solid var(--line2, #e5e7eb);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: #1f2937;
+}
+
+.raf-section-desc {
+  margin: 0.375rem 0 0.875rem;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--mute, #6b7280);
+}
+
+.raf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.875rem 1rem;
+}
+
+.raf-wide {
+  grid-column: 1 / -1;
+}
+
+.raf-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.raf-field > label {
+  display: block;
+  margin-bottom: 0.3125rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.raf-field input,
+.raf-field select,
+.raf-field textarea {
+  width: 100%;
+  padding: 0.5625rem 0.6875rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-family: inherit;
+  color: var(--ink, #111827);
+  background: #fff;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.raf-field input:focus,
+.raf-field select:focus,
+.raf-field textarea:focus {
+  outline: none;
+  border-color: #0c2a4d;
+  box-shadow: 0 0 0 3px rgba(12, 42, 77, 0.12);
+}
+
+.raf-field textarea {
+  resize: vertical;
+  min-height: 76px;
+  line-height: 1.65;
+}
+
+.raf-field select {
+  cursor: pointer;
+}
+
+.raf-hint {
+  margin: 0.3125rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--mute, #6b7280);
+}
+
+/* 진행 상태 한눈에 보기 */
+.raf-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+}
+
+.raf-chip {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.raf-chip.is-pending {
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.raf-chip.is-done {
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+}
+
+@media (max-width: 768px) {
+  .raf-grid {
+    grid-template-columns: 1fr;
+  }
+}

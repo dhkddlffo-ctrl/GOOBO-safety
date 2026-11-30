@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AccidentCase, DiseaseOpinion, DiseaseOpinionClause, Site } from '../types';
+import { AccidentCase, DiseaseOpinion, DiseaseOpinionClause, ReviewStatus, Site } from '../types';
 import { deleteAccidentDraft, generateId, saveAccidentDraft } from '../utils/storage';
 import {
   ACKNOWLEDGE_OPTIONS,
@@ -15,6 +15,7 @@ import {
 } from '../utils/diseaseOpinion';
 import DiseaseOpinionReport from './DiseaseOpinionReport';
 import AccidentDraftDialog from './AccidentDraftDialog';
+import ReviewActionFields, { ReviewActionValue } from './ReviewActionFields';
 import './DiseaseOpinionForm.css';
 
 interface DiseaseOpinionFormProps {
@@ -71,6 +72,19 @@ const DiseaseOpinionForm: React.FC<DiseaseOpinionFormProps> = ({
   const [draftNotice, setDraftNotice] = useState('');
   /** 저장 버튼 문구 */
   const buttonLabel = submitLabel ?? (initialCase ? '수정 저장' : '질병 사례 등록');
+  /** 경영자 검토 입력값 (질병은 재발방지 대책 이행 추적 없음) */
+  const [reviewAction, setReviewAction] = useState<ReviewActionValue>(() => ({
+    reviewStatus: (initialCase?.reviewStatus ?? '미검토') as ReviewStatus,
+    reviewedAt: initialCase?.reviewedAt ?? '',
+    reviewedBy: initialCase?.reviewedBy ?? '',
+    reviewComment: initialCase?.reviewComment ?? '',
+    actionOwner: initialCase?.actionOwner ?? '',
+    actionDueDate: initialCase?.actionDueDate ?? '',
+    actionDoneDate: initialCase?.actionDoneDate ?? '',
+    actionConfirmedBy: initialCase?.actionConfirmedBy ?? '',
+  }));
+  const patchReviewAction = (patch: Partial<ReviewActionValue>) =>
+    setReviewAction(prev => ({ ...prev, ...patch }));
 
   const resolvedSiteName = useMemo(() => {
     const found = sites.find(s => s.id === siteId);
@@ -167,6 +181,16 @@ const DiseaseOpinionForm: React.FC<DiseaseOpinionFormProps> = ({
       signers: initialCase?.signers,
       images: initialCase?.images,
       attachments: initialCase?.attachments,
+      /* 경영자 검토 — 경향분석·경영자검토 보고서용 */
+      reviewStatus: reviewAction.reviewStatus,
+      reviewedAt: reviewAction.reviewedAt || undefined,
+      reviewedBy: reviewAction.reviewedBy.trim() || undefined,
+      reviewComment: reviewAction.reviewComment.trim() || undefined,
+      /* 질병은 '재발방지 대책' 항목이 없으므로 이행 추적은 비웁니다. */
+      actionOwner: undefined,
+      actionDueDate: undefined,
+      actionDoneDate: undefined,
+      actionConfirmedBy: undefined,
     };
   };
 
@@ -798,6 +822,13 @@ const DiseaseOpinionForm: React.FC<DiseaseOpinionFormProps> = ({
             ＋ 별첨 추가
           </button>
         </div>
+
+        {/* ---------- 경영자 검토 ---------- */}
+        <ReviewActionFields
+          value={reviewAction}
+          onChange={patchReviewAction}
+          showActionTracking={false}
+        />
 
         {/* ---------- 버튼 ---------- */}
         <div className="dof-actions">

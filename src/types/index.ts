@@ -525,6 +525,26 @@ export interface WitnessStatement {
   coworker?: string;
 }
 
+/* ------------------------------------------------------------------ */
+/* 경향분석 · 경영자검토용 분류 (1단계 데이터 모델)                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 원인 분류 — 경향분석(반복되는 원인 파악)을 위한 표준 분류입니다.
+ * 4M1E(인적·물적·환경적·관리적) 기준이며, 서술형 `cause` 와 별도로 기록합니다.
+ * 기존 자료에는 값이 없으므로 **없으면 '미분류'** 로 봅니다.
+ */
+export type CauseCategory = '인적' | '물적' | '환경적' | '관리적' | '미분류';
+
+/** 피해자 소속 구분 — 직영(구보공영) / 협력사(하수급) / 기타 */
+export type VictimEmployerType = '직영' | '협력사' | '기타';
+
+/**
+ * 경영자 검토 상태.
+ * '미검토' = 아직 검토 전(기존 자료의 기본값).
+ */
+export type ReviewStatus = '미검토' | '검토중' | '승인' | '조건부 승인' | '반려';
+
 // 사고사례 타입
 export interface AccidentCase {
   id: string;
@@ -580,10 +600,42 @@ export interface AccidentCase {
   situationNote?: string; // 상황도 설명
   witnesses?: WitnessStatement[]; // 목격자 진술서
   description: string; // 사고 경위
-  cause: string; // 사고 원인
+  cause: string; // 사고 원인 (서술)
+  /** 원인 분류 (4M1E) — 경향분석용. 없으면 '미분류' */
+  causeCategory?: CauseCategory;
   preventiveMeasures: string; // 재발 방지 대책
   images?: string[]; // 사고 현장 사진
   status: '접수' | '조사중' | '완료';
+
+  /* ---- 경향분석 · 재해율 지표 ---- */
+  /** 피해자 소속 (직영 / 협력사 / 기타) — 소속별 집계용 */
+  victimEmployer?: VictimEmployerType;
+  /** 협력사명 (victimEmployer === '협력사' 일 때) */
+  victimCompanyName?: string;
+  /** 휴업일수 (재해로 인한 근로손실일수) */
+  lostDays?: number;
+  /** 입원일수 */
+  hospitalDays?: number;
+
+  /* ---- 경영자 검토 ---- */
+  /** 검토 상태 — 없으면 '미검토' */
+  reviewStatus?: ReviewStatus;
+  /** 검토일 (yyyy-mm-dd) */
+  reviewedAt?: string;
+  /** 검토자 (직책·성명) */
+  reviewedBy?: string;
+  /** 검토 의견 */
+  reviewComment?: string;
+
+  /* ---- 재발방지 대책 이행 추적 ---- */
+  /** 대책 이행 담당자 */
+  actionOwner?: string;
+  /** 대책 완료 기한 (yyyy-mm-dd) */
+  actionDueDate?: string;
+  /** 대책 완료일 (yyyy-mm-dd) */
+  actionDoneDate?: string;
+  /** 이행 확인자 */
+  actionConfirmedBy?: string;
   createdAt: string;
   reporterName: string; // 보고자
   reporterPhone: string;
