@@ -361,7 +361,12 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     ) {
       return;
     }
-    saveAccidentCase(createSampleAccidentCase());
+    try {
+      saveAccidentCase(createSampleAccidentCase());
+    } catch (error) {
+      alert(error instanceof Error ? error.message : '사고사례를 저장하지 못했습니다.');
+      return;
+    }
     loadData();
     alert('테스트 사고사례가 등록되었습니다.\n사고사례 탭에서 🖨️ 사고보고서를 눌러 확인해 주세요.');
   };
@@ -1406,6 +1411,7 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
               onOpenReport={accident => setReportCase(accident)}
               onReview={accident => setReviewCase(accident)}
               onStatusChange={handleAccidentStatusChange}
+              onRestored={loadData}
               onDelete={accident =>
                 handleDelete(
                   'accident',

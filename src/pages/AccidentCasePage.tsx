@@ -38,7 +38,13 @@ const AccidentCasePage: React.FC<AccidentCasePageProps> = ({ onNavigate, presele
   }, []);
 
   const handleSaved = (accidentCase: AccidentCase) => {
-    saveAccidentCase(accidentCase);
+    try {
+      saveAccidentCase(accidentCase);
+    } catch (error) {
+      /* 저장 공간 부족 등으로 보관 중인 원본을 지킬 수 없을 때 — 덮어쓰지 않고 알립니다. */
+      alert(error instanceof Error ? error.message : '사고사례를 저장하지 못했습니다.');
+      return;
+    }
     setSavedCase(accidentCase);
     setReportOpen(true);
   };

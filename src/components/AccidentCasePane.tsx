@@ -61,7 +61,13 @@ const AccidentCasePane: React.FC<AccidentCasePaneProps> = ({ siteId, siteName, o
       updateAccidentCase(accident.id, accident);
     } else {
       /* 신규 작성 — 게시판(gubo_accident_cases)에 등록합니다. */
-      saveAccidentCase(accident);
+      try {
+        saveAccidentCase(accident);
+      } catch (error) {
+        /* 저장 공간 부족 등으로 복구용 원본을 지킬 수 없을 때 — 덮어쓰지 않고 알립니다. */
+        alert(error instanceof Error ? error.message : '사고사례를 저장하지 못했습니다.');
+        return;
+      }
     }
     setWriting(false);
     setEditing(null);

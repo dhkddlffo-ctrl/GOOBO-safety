@@ -1,5 +1,12 @@
 import { Suggestion, WorkStopRequest, AccidentCase } from '../types';
 import { Site } from '../types';
+import {
+  getQuarantinedKeys,
+  readArray,
+  salvageArray,
+  writeArray,
+  type ArrayReadResult,
+} from './safeStorage';
 
 // 로컬스토리지 키
 const SUGGESTIONS_KEY = 'gubo_suggestions';
@@ -7,16 +14,18 @@ const WORK_STOPS_KEY = 'gubo_work_stops';
 const SITES_KEY = 'gubo_sites';
 const ACCIDENT_CASES_KEY = 'gubo_accident_cases';
 
+/*
+ * ⚠️ 읽기는 반드시 readArray 로 합니다.
+ *    저장값이 깨졌을 때 JSON.parse 예외로 화면이 하얗게 되고,
+ *    그 상태에서 저장이 한 번 일어나면 원본이 빈 배열로 덮여 자료가 사라집니다.
+ *    readArray 는 예외 없이 빈 배열을 주고, 깨진 원본은 격리 키로 옮겨 보관합니다.
+ */
+
 // 건의사항 관련 함수
-export const getSuggestions = (): Suggestion[] => {
-  const data = localStorage.getItem(SUGGESTIONS_KEY);
-  return data ? JSON.parse(data) : [];
-};
+export const getSuggestions = (): Suggestion[] => readArray<Suggestion>(SUGGESTIONS_KEY).items;
 
 export const saveSuggestion = (suggestion: Suggestion): void => {
-  const suggestions = getSuggestions();
-  suggestions.unshift(suggestion);
-  localStorage.setItem(SUGGESTIONS_KEY, JSON.stringify(suggestions));
+  writeArray(SUGGESTIONS_KEY, [suggestion, ...getSuggestions()]);
 };
 
 export const updateSuggestion = (id: string, updates: Partial<Suggestion>): void => {
@@ -24,26 +33,23 @@ export const updateSuggestion = (id: string, updates: Partial<Suggestion>): void
   const index = suggestions.findIndex(s => s.id === id);
   if (index !== -1) {
     suggestions[index] = { ...suggestions[index], ...updates };
-    localStorage.setItem(SUGGESTIONS_KEY, JSON.stringify(suggestions));
+    writeArray(SUGGESTIONS_KEY, suggestions);
   }
 };
 
 export const deleteSuggestion = (id: string): void => {
-  const suggestions = getSuggestions();
-  const filtered = suggestions.filter(s => s.id !== id);
-  localStorage.setItem(SUGGESTIONS_KEY, JSON.stringify(filtered));
+  writeArray(
+    SUGGESTIONS_KEY,
+    getSuggestions().filter(s => s.id !== id),
+  );
 };
 
 // 작업중지권 관련 함수
-export const getWorkStops = (): WorkStopRequest[] => {
-  const data = localStorage.getItem(WORK_STOPS_KEY);
-  return data ? JSON.parse(data) : [];
-};
+export const getWorkStops = (): WorkStopRequest[] =>
+  readArray<WorkStopRequest>(WORK_STOPS_KEY).items;
 
 export const saveWorkStop = (workStop: WorkStopRequest): void => {
-  const workStops = getWorkStops();
-  workStops.unshift(workStop);
-  localStorage.setItem(WORK_STOPS_KEY, JSON.stringify(workStops));
+  writeArray(WORK_STOPS_KEY, [workStop, ...getWorkStops()]);
 };
 
 export const updateWorkStop = (id: string, updates: Partial<WorkStopRequest>): void => {
@@ -51,14 +57,15 @@ export const updateWorkStop = (id: string, updates: Partial<WorkStopRequest>): v
   const index = workStops.findIndex(w => w.id === id);
   if (index !== -1) {
     workStops[index] = { ...workStops[index], ...updates };
-    localStorage.setItem(WORK_STOPS_KEY, JSON.stringify(workStops));
+    writeArray(WORK_STOPS_KEY, workStops);
   }
 };
 
 export const deleteWorkStop = (id: string): void => {
-  const workStops = getWorkStops();
-  const filtered = workStops.filter(w => w.id !== id);
-  localStorage.setItem(WORK_STOPS_KEY, JSON.stringify(filtered));
+  writeArray(
+    WORK_STOPS_KEY,
+    getWorkStops().filter(w => w.id !== id),
+  );
 };
 
 // ID 생성 함수
@@ -93,40 +100,48 @@ export const clearAllData = (): void => {
 };
 
 // 현장 관리 함수
+/** 기본 현장 데이터 (저장값이 없거나 깨졌을 때 쓰는 안전한 시드) */
+const DEFAULT_SITES: Site[] = [
+  { id: 1, name: '용인시 에코타운 조성 민자사업 현장', location: '용인시', status: 'active' },
+  { id: 2, name: '운정3지구A-8BL민간임대주택신축공사', location: '파주시', status: 'active' },
+  {
+    id: 3,
+    name: '장위6구역 주택재개발 정비사업파트 신축공사',
+    location: '서울시 성북구',
+    status: 'active',
+  },
+  {
+    id: 4,
+    name: '용인 은화삼지구 A1BL 공동주택 신축공사',
+    location: '용인시',
+    status: 'active',
+  },
+  { id: 5, name: '학익3구역 주택재개발정비사업', location: '인천시', status: 'active' },
+  { id: 6, name: '송도 역세권 2블럭 신축공사', location: '인천시 연수구', status: 'active' },
+  { id: 7, name: '양주역세권5 공동주택 신축공사', location: '양주시', status: 'active' },
+  { id: 8, name: '성수장미아파트', location: '서울시 성동구', status: 'active' },
+  { id: 9, name: '부천대장 A5 6BL공공주택', location: '부천시', status: 'active' },
+  { id: 10, name: '수표구역 도시정비형 재개발사업', location: '서울시', status: 'active' },
+];
+
 export const getSites = (): Site[] => {
-  const data = localStorage.getItem(SITES_KEY);
-  if (!data) {
-    // 기본 현장 데이터 초기화
-    const defaultSites: Site[] = [
-      { id: 1, name: '용인시 에코타운 조성 민자사업 현장', location: '용인시', status: 'active' },
-      { id: 2, name: '운정3지구A-8BL민간임대주택신축공사', location: '파주시', status: 'active' },
-      {
-        id: 3,
-        name: '장위6구역 주택재개발 정비사업파트 신축공사',
-        location: '서울시 성북구',
-        status: 'active',
-      },
-      {
-        id: 4,
-        name: '용인 은화삼지구 A1BL 공동주택 신축공사',
-        location: '용인시',
-        status: 'active',
-      },
-      { id: 5, name: '학익3구역 주택재개발정비사업', location: '인천시', status: 'active' },
-      { id: 6, name: '송도 역세권 2블럭 신축공사', location: '인천시 연수구', status: 'active' },
-      { id: 7, name: '양주역세권5 공동주택 신축공사', location: '양주시', status: 'active' },
-      { id: 8, name: '성수장미아파트', location: '서울시 성동구', status: 'active' },
-      { id: 9, name: '부천대장 A5 6BL공공주택', location: '부천시', status: 'active' },
-      { id: 10, name: '수표구역 도시정비형 재개발사업', location: '서울시', status: 'active' },
-    ];
-    localStorage.setItem(SITES_KEY, JSON.stringify(defaultSites));
-    return defaultSites;
+  const result = readArray<Site>(SITES_KEY);
+  /* 저장값이 아예 없으면 기본 현장을 심어 둡니다. */
+  if (!result.corrupted && localStorage.getItem(SITES_KEY) === null) {
+    writeArray(SITES_KEY, DEFAULT_SITES);
+    return DEFAULT_SITES;
   }
-  return JSON.parse(data);
+  /*
+   * ⚠️ 저장값이 깨진 경우 빈 목록을 돌려주면 현장 선택 자체가 불가능해집니다.
+   *    원본은 readArray 가 격리 보관했으므로, 화면은 기본 현장으로 계속 쓸 수 있게 합니다.
+   *    (깨진 원본을 덮어쓰지 않도록 여기서는 저장하지 않습니다)
+   */
+  if (result.corrupted) return DEFAULT_SITES;
+  return result.items;
 };
 
 export const saveSites = (sites: Site[]): void => {
-  localStorage.setItem(SITES_KEY, JSON.stringify(sites));
+  writeArray(SITES_KEY, sites);
 };
 
 export const addSite = (site: Site): void => {
@@ -159,13 +174,10 @@ export const generateSiteId = (): number => {
 // 준공 현장 관리
 const COMPLETED_SITES_KEY = 'gubo_completed_sites';
 
-export const getCompletedSites = (): Site[] => {
-  const data = localStorage.getItem(COMPLETED_SITES_KEY);
-  return data ? JSON.parse(data) : [];
-};
+export const getCompletedSites = (): Site[] => readArray<Site>(COMPLETED_SITES_KEY).items;
 
 export const saveCompletedSites = (sites: Site[]): void => {
-  localStorage.setItem(COMPLETED_SITES_KEY, JSON.stringify(sites));
+  writeArray(COMPLETED_SITES_KEY, sites);
 };
 
 export const moveSiteToCompleted = (id: number): void => {
@@ -221,15 +233,75 @@ export const deleteCompletedSite = (id: number): void => {
 };
 
 // 사고사례 관리 함수
-export const getAccidentCases = (): AccidentCase[] => {
-  const data = localStorage.getItem(ACCIDENT_CASES_KEY);
-  return data ? JSON.parse(data) : [];
+export const getAccidentCases = (): AccidentCase[] =>
+  readArray<AccidentCase>(ACCIDENT_CASES_KEY).items;
+
+/**
+ * 사고사례 저장값 상태 (깨짐 여부 · 격리 보관된 원본)
+ * 화면에서 "자료를 읽지 못했습니다 + 복구" 안내를 띄울 때 씁니다.
+ */
+export const getAccidentCasesStatus = (): ArrayReadResult<AccidentCase> =>
+  readArray<AccidentCase>(ACCIDENT_CASES_KEY);
+
+/** 깨진 원본이 보관되어 있는 키 목록 */
+export const getAccidentCasesQuarantineKeys = (): string[] =>
+  getQuarantinedKeys(ACCIDENT_CASES_KEY);
+
+/**
+ * 깨진 원본에서 살릴 수 있는 사고사례만 건져 냅니다. (저장은 하지 않습니다)
+ * 복구 화면에서 몇 건이 살아나는지 미리 보여 주기 위한 함수입니다.
+ */
+export const salvageAccidentCases = (): AccidentCase[] => {
+  const best: AccidentCase[] = [];
+  getAccidentCasesQuarantineKeys().forEach(key => {
+    const raw = localStorage.getItem(key);
+    if (!raw) return;
+    const items = salvageArray(raw).filter(
+      (item): item is AccidentCase =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as { id?: unknown }).id === 'string' &&
+        typeof (item as { accidentDate?: unknown }).accidentDate === 'string',
+    );
+    if (items.length > best.length) best.splice(0, best.length, ...items);
+  });
+  return best;
+};
+
+/**
+ * 깨진 원본을 복구해 사고사례 목록에 다시 넣습니다.
+ * 이미 있는 id 는 건너뜁니다. (여러 번 눌러도 중복되지 않음)
+ *
+ * @returns 새로 되살린 건수
+ */
+export const restoreAccidentCasesFromQuarantine = (): number => {
+  const salvaged = salvageAccidentCases();
+  if (salvaged.length === 0) return 0;
+
+  const current = getAccidentCases();
+  const seen = new Set(current.map(item => item.id));
+  const additions = salvaged.filter(item => !seen.has(item.id));
+  if (additions.length === 0) return 0;
+
+  writeArray(ACCIDENT_CASES_KEY, [...additions, ...current]);
+  return additions.length;
 };
 
 export const saveAccidentCase = (accidentCase: AccidentCase): void => {
-  const cases = getAccidentCases();
-  cases.unshift(accidentCase);
-  localStorage.setItem(ACCIDENT_CASES_KEY, JSON.stringify(cases));
+  const status = getAccidentCasesStatus();
+
+  /*
+   * 저장값이 깨져 있고 원본조차 보관하지 못한 경우(=저장 공간 부족)에는 덮어쓰지 않습니다.
+   * 그대로 쓰면 복구할 수 있는 마지막 원본이 사라지기 때문입니다.
+   */
+  if (status.corrupted && !status.quarantineKey) {
+    throw new Error(
+      '저장된 사고사례를 읽지 못했고 원본을 보관할 공간도 부족합니다. ' +
+        '브라우저 저장 공간을 확보한 뒤 다시 시도해 주세요.',
+    );
+  }
+
+  writeArray(ACCIDENT_CASES_KEY, [accidentCase, ...status.items]);
 };
 
 export const updateAccidentCase = (id: string, updates: Partial<AccidentCase>): void => {
@@ -237,14 +309,15 @@ export const updateAccidentCase = (id: string, updates: Partial<AccidentCase>): 
   const index = cases.findIndex(c => c.id === id);
   if (index !== -1) {
     cases[index] = { ...cases[index], ...updates };
-    localStorage.setItem(ACCIDENT_CASES_KEY, JSON.stringify(cases));
+    writeArray(ACCIDENT_CASES_KEY, cases);
   }
 };
 
 export const deleteAccidentCase = (id: string): void => {
-  const cases = getAccidentCases();
-  const filtered = cases.filter(c => c.id !== id);
-  localStorage.setItem(ACCIDENT_CASES_KEY, JSON.stringify(filtered));
+  writeArray(
+    ACCIDENT_CASES_KEY,
+    getAccidentCases().filter(c => c.id !== id),
+  );
 };
 
 export const clearAllAccidentCases = (): void => {
@@ -258,16 +331,8 @@ export const clearAllAccidentCases = (): void => {
 const ACCIDENT_DRAFTS_KEY = 'gubo_accident_drafts';
 
 /** 임시저장본 목록 */
-export const getAccidentDrafts = (): AccidentCase[] => {
-  const data = localStorage.getItem(ACCIDENT_DRAFTS_KEY);
-  if (!data) return [];
-  try {
-    const parsed = JSON.parse(data) as AccidentCase[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
+export const getAccidentDrafts = (): AccidentCase[] =>
+  readArray<AccidentCase>(ACCIDENT_DRAFTS_KEY).items;
 
 /** 특정 현장의 임시저장본 (siteId 미지정 시 전체) */
 export const getAccidentDraftsForSite = (siteId?: number): AccidentCase[] => {
@@ -285,7 +350,7 @@ export const saveAccidentDraft = (draft: AccidentCase): void => {
   const next = { ...draft, isDraft: true, draftUpdatedAt: new Date().toISOString() };
   if (index === -1) drafts.unshift(next);
   else drafts[index] = next;
-  localStorage.setItem(ACCIDENT_DRAFTS_KEY, JSON.stringify(drafts));
+  writeArray(ACCIDENT_DRAFTS_KEY, drafts);
 };
 
 export const getAccidentDraft = (id: string): AccidentCase | undefined =>
@@ -293,8 +358,10 @@ export const getAccidentDraft = (id: string): AccidentCase | undefined =>
 
 /** 임시저장본 삭제 (게시글로 등록하면 호출) */
 export const deleteAccidentDraft = (id: string): void => {
-  const filtered = getAccidentDrafts().filter(d => d.id !== id);
-  localStorage.setItem(ACCIDENT_DRAFTS_KEY, JSON.stringify(filtered));
+  writeArray(
+    ACCIDENT_DRAFTS_KEY,
+    getAccidentDrafts().filter(d => d.id !== id),
+  );
 };
 
 export const clearAllAccidentDrafts = (): void => {

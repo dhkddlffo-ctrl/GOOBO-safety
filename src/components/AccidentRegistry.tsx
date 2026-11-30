@@ -15,6 +15,11 @@ import {
   isReviewPending,
 } from '../utils/accidentMetrics';
 import { downloadAccidentCsv } from '../utils/accidentCsv';
+import {
+  getAccidentCasesQuarantineKeys,
+  restoreAccidentCasesFromQuarantine,
+  salvageAccidentCases,
+} from '../utils/storage';
 import './AccidentRegistry.css';
 
 interface AccidentRegistryProps {
@@ -28,6 +33,8 @@ interface AccidentRegistryProps {
   onReview?: (item: AccidentCase) => void;
   /** 삭제 */
   onDelete?: (item: AccidentCase) => void;
+  /** 깨진 저장값에서 사고사례를 되살린 뒤 목록 다시 읽기 */
+  onRestored?: () => void;
 }
 
 /** 구분 필터 값 */
@@ -84,6 +91,7 @@ const AccidentRegistry: React.FC<AccidentRegistryProps> = ({
   onStatusChange,
   onReview,
   onDelete,
+  onRestored,
 }) => {
   const [kind, setKind] = useState<KindFilter>('전체');
   const [siteName, setSiteName] = useState('전체');
@@ -95,6 +103,31 @@ const AccidentRegistry: React.FC<AccidentRegistryProps> = ({
   const [keyword, setKeyword] = useState('');
   const [sort, setSort] = useState<SortKey>('최신순');
   const [exportNotice, setExportNotice] = useState('');
+
+  /*
+   * 저장값이 깨져 격리 보관된 원본이 있으면 목록 위에 복구 안내를 띄웁니다.
+   * (깨진 원본은 safeStorage 가 gubo_corrupted_* 키로 옮겨 둡니다)
+   */
+  const [recoveryNotice, setRecoveryNotice] = useState('');
+  const [recoveryDismissed, setRecoveryDismissed] = useState(false);
+  const [recoveryVersion, setRecoveryVersion] = useState(0);
+  const recovery = useMemo(() => {
+    const keys = getAccidentCasesQuarantineKeys();
+    return { keys, count: keys.length > 0 ? salvageAccidentCases().length : 0 };
+  }, [recoveryVersion]);
+
+  const handleRestore = () => {
+    const restored = restoreAccidentCasesFromQuarantine();
+    setRecoveryNotice(
+      restored > 0
+        ? `깨진 저장값에서 ${restored}건을 되살렸습니다. 내용을 확인해 주세요.`
+        : '되살릴 수 있는 항목을 찾지 못했습니다.',
+    );
+    // 되살린 뒤에는 목록이 정상이므로 복구 안내를 내립니다. (원본 격리본은 그대로 보관)
+    if (restored > 0) setRecoveryDismissed(true);
+    setRecoveryVersion(v => v + 1);
+    onRestored?.();
+  };
 
   /** 게시판에 올라온 자료만 (임시저장본 제외) */
   const published = useMemo(() => filterPublished(cases), [cases]);
@@ -205,6 +238,42 @@ const AccidentRegistry: React.FC<AccidentRegistryProps> = ({
 
   return (
     <div className="arx">
+      {/* ---------- 깨진 저장값 복구 안내 ---------- */}
+      {recovery.keys.length > 0 && !recoveryDismissed && (
+        <div className="arx-recovery" role="alert">
+          <div className="arx-recovery-text">
+            <strong>저장된 사고사례를 읽지 못했습니다.</strong>
+            <span>
+              브라우저 저장값이 손상되어 있어 목록이 비어 보입니다. 원본은 보관해 두었습니다
+              {recovery.count > 0 ? ` (되살릴 수 있는 항목 ${recovery.count}건)` : ''}.
+            </span>
+          </div>
+          <div className="arx-recovery-actions">
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              onClick={handleRestore}
+              disabled={recovery.count === 0}
+            >
+              ♻️ 되살리기
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary"
+              onClick={() => setRecoveryDismissed(true)}
+            >
+              닫기
+            </button>
+          </div>
+        </div>
+      )}
+
+      {recoveryNotice && (
+        <p className="arx-notice" role="status">
+          {recoveryNotice}
+        </p>
+      )}
+
       {/* ---------- 요약 ---------- */}
       <div className="arx-summary">
         <span className="arx-chip is-total">
