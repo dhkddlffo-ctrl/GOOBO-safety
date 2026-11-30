@@ -43,6 +43,8 @@ import {
   formatBytes,
   formatBackupDate,
   BACKUP_DATA_KEYS,
+  BACKUP_GROUPS,
+  FILE_SOURCES,
   type BackupPayload,
   type BackupSummary,
   type RestoreMode,
@@ -153,13 +155,19 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     clearBackupNotice();
     setBackupBusy(true);
     try {
-      const payload = await downloadBackup(backupIncludeFiles);
+      const { payload, failedSources } = await downloadBackup(backupIncludeFiles);
       const s = summarizeBackup(payload);
+      const filePart = payload.includeFiles
+        ? `, 첨부파일 ${s.fileCount}개 ${formatBytes(s.fileBytes)}`
+        : '';
+      const failedPart =
+        failedSources.length > 0
+          ? `\n⚠️ 다음 저장소는 읽지 못해 빠졌습니다: ${failedSources.join(', ')}`
+          : '';
       setBackupMessage(
         `${buildBackupFileName()} 파일을 저장했습니다. ` +
-          `(데이터 ${s.counts.length}종` +
-          (payload.includeFiles ? `, 첨부파일 ${s.fileCount}개 ${formatBytes(s.fileBytes)}` : '') +
-          ')',
+          `(데이터 ${s.counts.length}종${filePart})` +
+          failedPart,
       );
     } catch (err) {
       setBackupError(err instanceof Error ? err.message : '백업 파일을 만들지 못했습니다.');
@@ -193,11 +201,16 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
       const result = await applyBackup(pendingRestore.payload, restoreMode);
       setPendingRestore(null);
       loadData();
+      const parts = [`데이터 ${result.appliedKeys}종`];
+      if (result.removedKeys > 0) parts.push(`빈 항목 ${result.removedKeys}종 정리`);
+      if (result.restoredFiles > 0) parts.push(`첨부파일 ${result.restoredFiles}개`);
+      if (result.skipped > 0) parts.push(`중복 ${result.skipped}건 제외`);
       setBackupMessage(
-        `복원을 완료했습니다. 데이터 ${result.appliedKeys}종` +
-          (result.restoredFiles > 0 ? `, 첨부파일 ${result.restoredFiles}개` : '') +
-          (result.skipped > 0 ? ` (중복 ${result.skipped}건 제외)` : '') +
-          '. 화면을 새로고침하면 전체에 반영됩니다.',
+        `복원을 완료했습니다. (${parts.join(', ')})` +
+          (result.failedFiles > 0
+            ? ` ⚠️ 첨부 ${result.failedFiles}개는 복원하지 못했습니다.`
+            : '') +
+          ' 화면을 새로고침하면 전체에 반영됩니다.',
       );
     } catch (err) {
       setBackupError(err instanceof Error ? err.message : '복원에 실패했습니다.');
@@ -1593,11 +1606,22 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
                   </div>
                 </header>
 
-                <ul className="backup-key-list">
-                  {BACKUP_DATA_KEYS.map(({ label }) => (
-                    <li key={label}>{label}</li>
-                  ))}
-                </ul>
+                <div className="backup-groups">
+                  {BACKUP_GROUPS.map(group => {
+                    const items = BACKUP_DATA_KEYS.filter(d => d.group === group);
+                    if (items.length === 0) return null;
+                    return (
+                      <div key={group} className="backup-group">
+                        <h4 className="backup-group-title">{group}</h4>
+                        <ul className="backup-key-list">
+                          {items.map(({ key, label }) => (
+                            <li key={key}>{label}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
 
                 <label className="backup-check">
                   <input
@@ -1606,9 +1630,18 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
                     onChange={e => setBackupIncludeFiles(e.target.checked)}
                   />
                   <span>
-                    첨부파일 본문 포함 <em>(현장문서·약도 이미지, 용량이 커질 수 있음)</em>
+                    첨부파일 본문 포함 <em>(아래 3곳 모두 · 용량이 커질 수 있음)</em>
                   </span>
                 </label>
+
+                <ul className="backup-source-list">
+                  {FILE_SOURCES.map(src => (
+                    <li key={src.id} className={backupIncludeFiles ? '' : 'is-off'}>
+                      <span className="backup-source-dot" aria-hidden="true" />
+                      {src.label}
+                    </li>
+                  ))}
+                </ul>
 
                 <button
                   className="btn btn-primary backup-btn"
@@ -1712,6 +1745,18 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
                     ))
                   )}
                 </div>
+
+                {pendingRestore.summary.fileCount > 0 && (
+                  <div className="backup-source-breakdown">
+                    {pendingRestore.summary.sources
+                      .filter(s => s.count > 0)
+                      .map(s => (
+                        <span key={s.id} className="backup-source-chip">
+                          {s.label} <strong>{s.count}개</strong> {formatBytes(s.bytes)}
+                        </span>
+                      ))}
+                  </div>
+                )}
 
                 {restoreMode === 'replace' && (
                   <p className="backup-confirm-danger">
