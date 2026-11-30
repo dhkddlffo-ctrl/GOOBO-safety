@@ -3,13 +3,10 @@ import {
   AccidentAttachment,
   AccidentCase,
   AccidentSigner,
-  CauseCategory,
   DisasterReportStatus,
   NationalityType,
-  ReviewStatus,
   Site,
   TreatmentResult,
-  VictimEmployerType,
   WitnessStatement,
 } from '../types';
 import {
@@ -19,8 +16,6 @@ import {
   saveAccidentDraft,
 } from '../utils/storage';
 import { buildDefaultSigners, formatTenure, resolveSigners } from '../utils/accidentReport';
-import { CAUSE_CATEGORIES, VICTIM_EMPLOYERS } from '../utils/accidentMetrics';
-import ReviewActionFields, { ReviewActionValue } from './ReviewActionFields';
 import { getDeadlineInfo } from '../utils/accidentDeadline';
 import {
   MAX_FILE_SIZE,
@@ -102,12 +97,6 @@ const toFormData = (base: AccidentCase) => ({
   disasterReportSubmitted: (base.disasterReportSubmitted ?? '미제출') as DisasterReportStatus,
   treatmentResult: (base.treatmentResult ?? '미처리') as TreatmentResult,
   primeContractor: base.primeContractor ?? '',
-  /* 경향분석용 분류 · 재해일수 */
-  causeCategory: (base.causeCategory ?? '') as '' | CauseCategory,
-  victimEmployer: (base.victimEmployer ?? '') as '' | VictimEmployerType,
-  victimCompanyName: base.victimCompanyName ?? '',
-  lostDays: base.lostDays != null ? String(base.lostDays) : '',
-  hospitalDays: base.hospitalDays != null ? String(base.hospitalDays) : '',
 });
 
 const AccidentCaseForm: React.FC<AccidentCaseFormProps> = ({
@@ -171,12 +160,6 @@ const AccidentCaseForm: React.FC<AccidentCaseFormProps> = ({
           disasterReportSubmitted: '미제출' as DisasterReportStatus,
           treatmentResult: '미처리' as TreatmentResult,
           primeContractor: '',
-          /* 경향분석용 분류 · 재해일수 */
-          causeCategory: '' as '' | CauseCategory,
-          victimEmployer: '' as '' | VictimEmployerType,
-          victimCompanyName: '',
-          lostDays: '',
-          hospitalDays: '',
         },
   );
 
@@ -216,19 +199,6 @@ const AccidentCaseForm: React.FC<AccidentCaseFormProps> = ({
   );
   /** 임시저장 안내 문구 */
   const [draftNotice, setDraftNotice] = useState('');
-  /** 경영자 검토 · 대책 이행 추적 */
-  const [reviewAction, setReviewAction] = useState<ReviewActionValue>(() => ({
-    reviewStatus: (initialCase?.reviewStatus ?? '미검토') as ReviewStatus,
-    reviewedAt: initialCase?.reviewedAt ?? '',
-    reviewedBy: initialCase?.reviewedBy ?? '',
-    reviewComment: initialCase?.reviewComment ?? '',
-    actionOwner: initialCase?.actionOwner ?? '',
-    actionDueDate: initialCase?.actionDueDate ?? '',
-    actionDoneDate: initialCase?.actionDoneDate ?? '',
-    actionConfirmedBy: initialCase?.actionConfirmedBy ?? '',
-  }));
-  const patchReviewAction = (patch: Partial<ReviewActionValue>) =>
-    setReviewAction(prev => ({ ...prev, ...patch }));
   /** 저장 버튼 문구 — 수정 모드면 '수정 저장' */
   const buttonLabel = submitLabel ?? (initialCase ? '수정 저장' : '사고사례 등록');
   /** 사업재해조사표 제출 기한 (사고 발생일 + 1개월) */
@@ -298,26 +268,24 @@ const AccidentCaseForm: React.FC<AccidentCaseFormProps> = ({
       witnesses: witnesses.length > 0 ? witnesses : undefined,
       description: formData.description,
       cause: formData.cause,
-      /* 경향분석용 분류 (선택하지 않으면 '미분류'로 집계) */
-      causeCategory: (formData.causeCategory || undefined) as CauseCategory | undefined,
       preventiveMeasures: formData.preventiveMeasures,
-      /* 경향분석 · 재해율 지표 */
-      victimEmployer: (formData.victimEmployer || undefined) as VictimEmployerType | undefined,
-      victimCompanyName:
-        formData.victimEmployer === '협력사'
-          ? formData.victimCompanyName.trim() || undefined
-          : undefined,
-      lostDays: formData.lostDays.trim() ? Number(formData.lostDays) : undefined,
-      hospitalDays: formData.hospitalDays.trim() ? Number(formData.hospitalDays) : undefined,
-      /* 경영자 검토 · 대책 이행 */
-      reviewStatus: reviewAction.reviewStatus,
-      reviewedAt: reviewAction.reviewedAt || undefined,
-      reviewedBy: reviewAction.reviewedBy.trim() || undefined,
-      reviewComment: reviewAction.reviewComment.trim() || undefined,
-      actionOwner: reviewAction.actionOwner.trim() || undefined,
-      actionDueDate: reviewAction.actionDueDate || undefined,
-      actionDoneDate: reviewAction.actionDoneDate || undefined,
-      actionConfirmedBy: reviewAction.actionConfirmedBy.trim() || undefined,
+      /*
+       * 경향분석 · 경영자 검토 · 대책 이행은 '통합 목록'에서 작성합니다.
+       * 이 서식으로 수정 저장할 때 기존 값을 지우지 않도록 그대로 유지합니다.
+       */
+      causeCategory: initialCase?.causeCategory,
+      victimEmployer: initialCase?.victimEmployer,
+      victimCompanyName: initialCase?.victimCompanyName,
+      lostDays: initialCase?.lostDays,
+      hospitalDays: initialCase?.hospitalDays,
+      reviewStatus: initialCase?.reviewStatus,
+      reviewedAt: initialCase?.reviewedAt,
+      reviewedBy: initialCase?.reviewedBy,
+      reviewComment: initialCase?.reviewComment,
+      actionOwner: initialCase?.actionOwner,
+      actionDueDate: initialCase?.actionDueDate,
+      actionDoneDate: initialCase?.actionDoneDate,
+      actionConfirmedBy: initialCase?.actionConfirmedBy,
       /* 사고원인 및 대책 보고서 (서식 FWP-006) */
       actionTaken: formData.actionTaken.trim() || undefined,
       relatedNotes: formData.relatedNotes.trim() || undefined,
@@ -896,98 +864,6 @@ const AccidentCaseForm: React.FC<AccidentCaseFormProps> = ({
             required
           />
         </div>
-
-        {/* 경향분석 · 재해율 지표 */}
-        <div className="form-section">
-          <h3 className="form-section-title">📊 경향분석 항목</h3>
-          <p className="form-section-desc">
-            나중에 사고 경향분석·재해율 산출에 쓰입니다. 비워 두면 &lsquo;미분류&rsquo;로
-            집계됩니다.
-          </p>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="causeCategory">원인 분류 (선택)</label>
-              <select
-                id="causeCategory"
-                name="causeCategory"
-                value={formData.causeCategory}
-                onChange={handleInputChange}
-              >
-                <option value="">선택 안 함 (미분류)</option>
-                {CAUSE_CATEGORIES.filter(value => value !== '미분류').map(value => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-              <p className="field-hint">인적 · 물적 · 환경적 · 관리적 (4M1E)</p>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="victimEmployer">피해자 소속 (선택)</label>
-              <select
-                id="victimEmployer"
-                name="victimEmployer"
-                value={formData.victimEmployer}
-                onChange={handleInputChange}
-              >
-                <option value="">선택 안 함</option>
-                {VICTIM_EMPLOYERS.map(value => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {formData.victimEmployer === '협력사' && (
-            <div className="form-group acf-reveal">
-              <label htmlFor="victimCompanyName">협력사명</label>
-              <input
-                type="text"
-                id="victimCompanyName"
-                name="victimCompanyName"
-                value={formData.victimCompanyName}
-                onChange={handleInputChange}
-                placeholder="예: 대한설비(주)"
-              />
-            </div>
-          )}
-
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="lostDays">휴업일수 (선택)</label>
-              <input
-                type="number"
-                id="lostDays"
-                name="lostDays"
-                min={0}
-                value={formData.lostDays}
-                onChange={handleInputChange}
-                placeholder="예: 14"
-              />
-              <p className="field-hint">강도율 산출에 사용됩니다.</p>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="hospitalDays">입원일수 (선택)</label>
-              <input
-                type="number"
-                id="hospitalDays"
-                name="hospitalDays"
-                min={0}
-                value={formData.hospitalDays}
-                onChange={handleInputChange}
-                placeholder="예: 7"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* 경영자 검토 · 대책 이행 */}
-        <ReviewActionFields value={reviewAction} onChange={patchReviewAction} />
 
         {/* 사고원인 및 대책 보고서 (서식 FWP-006) */}
         <div className="form-section">

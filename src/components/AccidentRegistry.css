@@ -411,6 +411,16 @@
   color: #b45309;
 }
 
+.arx-btn-review {
+  color: #1d4ed8 !important;
+  border-color: #bfdbfe !important;
+  background: #eff6ff !important;
+}
+
+.arx-btn-review:hover {
+  background: #dbeafe !important;
+}
+
 .arx-btn-del {
   color: #b91c1c !important;
 }

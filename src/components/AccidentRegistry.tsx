@@ -24,6 +24,8 @@ interface AccidentRegistryProps {
   onOpenReport: (item: AccidentCase) => void;
   /** 처리 상태 변경 (접수 → 조사중 → 완료) */
   onStatusChange?: (id: string, status: AccidentCase['status']) => void;
+  /** 경향분석 · 경영자 검토 · 대책 이행 입력 창 열기 */
+  onReview?: (item: AccidentCase) => void;
   /** 삭제 */
   onDelete?: (item: AccidentCase) => void;
 }
@@ -80,6 +82,7 @@ const AccidentRegistry: React.FC<AccidentRegistryProps> = ({
   cases,
   onOpenReport,
   onStatusChange,
+  onReview,
   onDelete,
 }) => {
   const [kind, setKind] = useState<KindFilter>('전체');
@@ -496,6 +499,19 @@ const AccidentRegistry: React.FC<AccidentRegistryProps> = ({
                       >
                         열기
                       </button>
+                      {onReview && (
+                        <button
+                          type="button"
+                          className="btn btn-xs arx-btn-review"
+                          onClick={e => {
+                            e.stopPropagation();
+                            onReview(item);
+                          }}
+                          title="경향분석 · 경영자 검토 · 대책 이행을 기록합니다."
+                        >
+                          검토
+                        </button>
+                      )}
                       {onStatusChange && item.status !== '완료' && (
                         <button
                           type="button"

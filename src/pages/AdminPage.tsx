@@ -51,6 +51,7 @@ import './AdminPage.css';
 import AccidentReport from '../components/AccidentReport';
 import DiseaseOpinionReport from '../components/DiseaseOpinionReport';
 import AccidentRegistry from '../components/AccidentRegistry';
+import AccidentReviewDialog from '../components/AccidentReviewDialog';
 import { getCaseKind } from '../utils/diseaseOpinion';
 import { formatDateKo, formatTenure } from '../utils/accidentReport';
 
@@ -86,6 +87,8 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
   const [accidentCases, setAccidentCases] = useState<AccidentCase[]>([]);
   /* 사고보고서 출력 대상 */
   const [reportCase, setReportCase] = useState<AccidentCase | null>(null);
+  /* 경향분석 · 경영자 검토 입력 대상 */
+  const [reviewCase, setReviewCase] = useState<AccidentCase | null>(null);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [showSiteModal, setShowSiteModal] = useState(false);
   const [editingSite, setEditingSite] = useState<Site | null>(null);
@@ -1387,6 +1390,7 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
             <AccidentRegistry
               cases={accidentCases}
               onOpenReport={accident => setReportCase(accident)}
+              onReview={accident => setReviewCase(accident)}
               onStatusChange={handleAccidentStatusChange}
               onDelete={accident =>
                 handleDelete(
@@ -1927,6 +1931,15 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
           ) : (
             <AccidentReport accident={reportCase} onClose={() => setReportCase(null)} />
           ))}
+
+        {/* 경향분석 · 경영자 검토 · 대책 이행 입력 */}
+        {reviewCase && (
+          <AccidentReviewDialog
+            accident={reviewCase}
+            onClose={() => setReviewCase(null)}
+            onSaved={loadData}
+          />
+        )}
       </div>
     </div>
   );

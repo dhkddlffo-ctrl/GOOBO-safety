@@ -1,0 +1,241 @@
+/* ================================================================
+   경향분석 · 경영자 검토 입력 (AccidentReviewDialog)
+   ================================================================ */
+
+.ard-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.ard-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 720px;
+  max-height: min(90vh, 860px);
+  background: #fff;
+  border-radius: 0.875rem;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+  overflow: hidden;
+}
+
+/* ---------------- 머리글 ---------------- */
+.ard-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.125rem;
+  border-bottom: 1px solid #e5e7eb;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+}
+
+.ard-title {
+  margin: 0 0 0.3125rem;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ard-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.ard-sub b {
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.ard-kind-badge {
+  display: inline-block;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.ard-kind-badge.is-accident {
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.ard-kind-badge.is-disease {
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+}
+
+.ard-close {
+  flex: 0 0 auto;
+  width: 1.875rem;
+  height: 1.875rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #64748b;
+  font-size: 1.125rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ard-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* ---------------- 본문 ---------------- */
+.ard-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.125rem;
+}
+
+.ard-note {
+  margin: 0 0 1rem;
+  padding: 0.625rem 0.8125rem;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: #0f766e;
+}
+
+.ard-note b {
+  font-weight: 800;
+}
+
+.ard-section {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px dashed #e5e7eb;
+}
+
+.ard-section-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: #1f2937;
+}
+
+.ard-section-desc {
+  margin: 0 0 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: #6b7280;
+}
+
+.ard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.875rem;
+}
+
+.ard-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.ard-reveal {
+  grid-column: 1 / -1;
+}
+
+.ard-field label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #374151;
+}
+
+.ard-field input,
+.ard-field select {
+  width: 100%;
+  padding: 0.5rem 0.6875rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-family: inherit;
+  color: #1f2937;
+  background: #fff;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.ard-field select {
+  cursor: pointer;
+}
+
+.ard-field input:focus,
+.ard-field select:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.ard-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+/* ---------------- 버튼 ---------------- */
+.ard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.875rem 1.125rem;
+  border-top: 1px solid #e5e7eb;
+  background: #fafbfc;
+}
+
+.ard-saved {
+  margin-right: auto;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #047857;
+}
+
+/* ---------------- 반응형 ---------------- */
+@media (max-width: 640px) {
+  .ard-overlay {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .ard-modal {
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  .ard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ard-actions {
+    flex-wrap: wrap;
+  }
+
+  .ard-actions .btn {
+    flex: 1;
+  }
+}
