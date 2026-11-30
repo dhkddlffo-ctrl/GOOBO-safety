@@ -32,6 +32,7 @@ export const BACKUP_DATA_KEYS = [
   { key: 'gubo_emergency_plans', label: '비상연락망' },
   { key: 'gubo_safety_policies', label: '현장소장 경영방침' },
   { key: 'gubo_org_charts', label: '안전조직도' },
+  { key: 'gubo_accident_work_hours', label: '재해율 기준 근로시간' },
 ] as const;
 
 /** 복원 시 허용하는 키 목록 (그 외 키는 무시 → 임의 키 주입 방지) */

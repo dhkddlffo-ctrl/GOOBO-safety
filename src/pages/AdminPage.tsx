@@ -52,6 +52,8 @@ import AccidentReport from '../components/AccidentReport';
 import DiseaseOpinionReport from '../components/DiseaseOpinionReport';
 import AccidentRegistry from '../components/AccidentRegistry';
 import AccidentReviewDialog from '../components/AccidentReviewDialog';
+import AccidentTrend from '../components/AccidentTrend';
+import AccidentReviewReport from '../components/AccidentReviewReport';
 import { getCaseKind } from '../utils/diseaseOpinion';
 import { formatDateKo, formatTenure } from '../utils/accidentReport';
 
@@ -60,6 +62,7 @@ type AdminTab =
   | 'suggestions'
   | 'accidents'
   | 'registry'
+  | 'trend'
   | 'staff'
   | 'sites'
   | 'completed'
@@ -89,6 +92,11 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
   const [reportCase, setReportCase] = useState<AccidentCase | null>(null);
   /* 경향분석 · 경영자 검토 입력 대상 */
   const [reviewCase, setReviewCase] = useState<AccidentCase | null>(null);
+  /* 경영자검토 보고서(A4) 대상 — 기간으로 걸러진 목록과 기간 표기 */
+  const [reviewReport, setReviewReport] = useState<{
+    cases: AccidentCase[];
+    periodLabel: string;
+  } | null>(null);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [showSiteModal, setShowSiteModal] = useState(false);
   const [editingSite, setEditingSite] = useState<Site | null>(null);
@@ -705,6 +713,12 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
             onClick={() => setActiveTab('registry')}
           >
             📋 통합 목록
+          </button>
+          <button
+            className={`tab ${activeTab === 'trend' ? 'active' : ''}`}
+            onClick={() => setActiveTab('trend')}
+          >
+            📈 경향분석
           </button>
           <button
             className={`tab ${activeTab === 'staff' ? 'active' : ''}`}
@@ -1407,6 +1421,18 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
           </div>
         )}
 
+        {/* Accident Trend Tab — 경향분석 · 재해율 */}
+        {activeTab === 'trend' && (
+          <div className="content-section">
+            <AccidentTrend
+              cases={accidentCases}
+              onPrintReport={(filtered, periodLabel) =>
+                setReviewReport({ cases: filtered, periodLabel })
+              }
+            />
+          </div>
+        )}
+
         {/* Staff Compliance Tab */}
         {activeTab === 'staff' && (
           <div className="content-section">
@@ -1938,6 +1964,15 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
             accident={reviewCase}
             onClose={() => setReviewCase(null)}
             onSaved={loadData}
+          />
+        )}
+
+        {/* 경영자검토 보고서 (A4) */}
+        {reviewReport && (
+          <AccidentReviewReport
+            cases={reviewReport.cases}
+            periodLabel={reviewReport.periodLabel}
+            onClose={() => setReviewReport(null)}
           />
         )}
       </div>
