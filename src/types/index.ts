@@ -1161,7 +1161,15 @@ export interface SiteSafetyPolicyDocSnapshot {
   evalTerm: string;
   /** 성과평가 종합의견 */
   evalNote: string;
-  /** 시행일 (YYYY-MM-DD) */
+  /**
+   * 작성일 (YYYY-MM-DD) — 서식을 작성·서명한 날.
+   * 세부추진계획표 머리말의 "작성일"과 서명란 날짜에 쓰입니다.
+   */
+  writtenAt: string;
+  /**
+   * 시행일 (YYYY-MM-DD) — 계획을 실제로 시행하는 날.
+   * 작성일과 따로 정할 수 있으며, 세부추진계획표 머리말에 함께 표시됩니다.
+   */
   declaredAt: string;
   /** 작성자 성명 (세부추진계획표 작성자 서명란) */
   authorName?: string;
@@ -1222,7 +1230,15 @@ export interface SiteSafetyPolicy {
   evalTerm: string;
   /** 성과평가 종합 의견 */
   evalNote: string;
-  /** 시행일 (YYYY-MM-DD) */
+  /**
+   * 작성일 (YYYY-MM-DD) — 서식을 작성·서명한 날.
+   * 경영방침 서명란과 세부추진계획표 머리말의 "작성일"에 쓰입니다.
+   */
+  writtenAt: string;
+  /**
+   * 시행일 (YYYY-MM-DD) — 계획을 실제로 시행하는 날.
+   * 세부추진계획표에서는 작성일과 따로 입력하며 머리말에 함께 표시됩니다.
+   */
   declaredAt: string;
   /** 작성자 성명 (세부추진계획표 작성자 서명란) */
   authorName: string;

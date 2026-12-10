@@ -158,6 +158,7 @@ export const createEmptySafetyPolicy = (
   planRows: DEFAULT_PLAN_ROWS(),
   evalTerm: '',
   evalNote: '',
+  writtenAt: todayISO(),
   declaredAt: todayISO(),
   authorName: '',
   signerTitle: '현장소장',
@@ -241,6 +242,8 @@ const normalizeDocSnapshot = (content: unknown): SiteSafetyPolicyDocSnapshot => 
     planRows: Array.isArray(raw.planRows) ? raw.planRows.map(normalizePlanRow) : [],
     evalTerm: asText(raw.evalTerm),
     evalNote: asText(raw.evalNote),
+    /* 작성일이 없던 구버전 문서는 시행일을 작성일로 같이 씁니다. */
+    writtenAt: asText(raw.writtenAt) || asText(raw.declaredAt),
     declaredAt: asText(raw.declaredAt),
     authorName: asText(raw.authorName),
     signerTitle: asText(raw.signerTitle),
@@ -322,6 +325,8 @@ const normalize = (
       : base.planRows,
     evalTerm: asText(policy.evalTerm),
     evalNote: asText(policy.evalNote),
+    /* 작성일이 없던 구버전 문서는 시행일을 작성일로 같이 씁니다. */
+    writtenAt: asText(policy.writtenAt) || asText(policy.declaredAt),
     paper: normalizePaper(policy.paper),
     boards: normalizeBoards(policy.boards),
   };

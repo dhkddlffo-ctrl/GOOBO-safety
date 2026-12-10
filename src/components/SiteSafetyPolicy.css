@@ -388,6 +388,11 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.9fr);
 }
 
+/* 세부추진계획표 서명 편집 — 작성일 · 시행일 · 작성자 · 직책 · 성명 5칸 */
+.sp-field-row-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 /* ---------- 세부추진계획 편집 ---------- */
 .sp-plan-editor {
   display: flex;
@@ -1612,6 +1617,7 @@
 .sp-plan-head-right {
   flex: 0 0 auto;
   text-align: right;
+  white-space: nowrap;
 }
 
 .sp-plan-goal {
@@ -1790,6 +1796,10 @@
 
   .sp-field-row {
     grid-template-columns: 1fr;
+  }
+
+  .sp-field-row-5 {
+    grid-template-columns: 1fr 1fr;
   }
 
   .sp-plan-row {

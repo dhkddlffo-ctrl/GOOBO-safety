@@ -99,6 +99,7 @@ const buildDocSnapshot = (data: SafetyPolicyData): SiteSafetyPolicyDocSnapshot =
   planRows: data.planRows,
   evalTerm: data.evalTerm,
   evalNote: data.evalNote,
+  writtenAt: data.writtenAt,
   declaredAt: data.declaredAt,
   authorName: data.authorName,
   signerTitle: data.signerTitle,
@@ -695,9 +696,12 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
   };
 
   /* ---------------- 공통 조각 ---------------- */
+  /* 서명란 날짜 — 작성일(없는 구버전 문서는 시행일) */
   const signBlock = (data: SafetyPolicyData, seal: string) => (
     <div className="sp-sign">
-      <span className="sp-sign-date">{formatPolicyDate(data.declaredAt)}</span>
+      <span className="sp-sign-date">
+        {formatPolicyDate(data.writtenAt || data.declaredAt)}
+      </span>
       <span className="sp-sign-role">
         {data.signerTitle || '현장소장'}
         <strong className="sp-sign-name">{data.signerName || ''}</strong>
@@ -778,7 +782,8 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
           <div className="sp-plan-head">
             <span className="sp-plan-head-left">현장명 : {data.siteName}</span>
             <span className="sp-plan-head-right">
-              작성일 {data.declaredAt ? data.declaredAt.replace(/-/g, '-') : '-'}
+              작성일 {data.writtenAt || data.declaredAt || '-'} · 시행일{' '}
+              {data.declaredAt || '-'}
             </span>
           </div>
 
@@ -941,7 +946,11 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
     const yearTarget = targets.reduce((sum, value) => sum + value, 0);
     const yearScore = scores.reduce((sum, value) => sum + value, 0);
     const year = data.declaredAt ? data.declaredAt.slice(0, 4) : '';
-    const period = data.evalTerm || (data.declaredAt ? data.declaredAt.replace(/-/g, '.') : '-');
+    const period =
+      data.evalTerm ||
+      (data.writtenAt || data.declaredAt
+        ? (data.writtenAt || data.declaredAt).replace(/-/g, '.')
+        : '-');
     /** 여러 줄 입력 → 줄 단위 */
     const lines = (text: string) => text.split('\n').filter(line => line.trim());
 
@@ -1116,15 +1125,25 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
   /** withAuthor: 작성자 서명란이 있는 문서(세부추진계획표)만 작성자 입력칸을 보여줍니다. */
   const signEditor = (d: SafetyPolicyData, withAuthor = false) => (
     <>
-      <div className="sp-field-row">
+      <div className={`sp-field-row${withAuthor ? ' sp-field-row-5' : ''}`}>
         <div className="sp-field">
-          <label>시행일</label>
+          <label>작성일</label>
           <input
             type="date"
-            value={d.declaredAt}
-            onChange={e => setField('declaredAt', e.target.value)}
+            value={d.writtenAt}
+            onChange={e => setField('writtenAt', e.target.value)}
           />
         </div>
+        {withAuthor && (
+          <div className="sp-field">
+            <label>시행일</label>
+            <input
+              type="date"
+              value={d.declaredAt}
+              onChange={e => setField('declaredAt', e.target.value)}
+            />
+          </div>
+        )}
         {withAuthor && (
           <div className="sp-field">
             <label>작성자 성명</label>
@@ -1865,7 +1884,8 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
                         <strong>{docLabel} 게시글</strong>
                         <span>
                           {post.content.signerTitle || '현장소장'} {post.content.signerName || ''} ·{' '}
-                          {formatPolicyDate(post.content.declaredAt)} 작성
+                          {formatPolicyDate(post.content.writtenAt || post.content.declaredAt)}{' '}
+                          작성
                         </span>
                       </div>
                       <div className="sp-post-head-actions">
