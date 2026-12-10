@@ -1210,6 +1210,8 @@ export interface SiteSafetyPolicyBoardPost {
   author: string;
   /** 등록일시 (ISO) */
   createdAt: string;
+  /** 마지막 수정일시 (ISO, 수정한 적이 있을 때만) */
+  updatedAt?: string;
   /** 작성한 문서 내용 (kind === 'doc' 일 때) */
   content?: SiteSafetyPolicyDocSnapshot;
 }

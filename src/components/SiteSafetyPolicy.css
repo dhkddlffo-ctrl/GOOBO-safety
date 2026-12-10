@@ -1127,6 +1127,19 @@
   color: #111827;
 }
 
+/* 수정 버튼 — 다시 열어 고칠 수 있다는 것을 눈에 띄게 */
+.sp-board-btn.is-edit {
+  border-color: #bfd3ea;
+  background: #f2f7fd;
+  color: #1e4d8c;
+}
+
+.sp-board-btn.is-edit:hover {
+  background: #e4eefa;
+  border-color: #93b4d8;
+  color: #16375f;
+}
+
 .sp-board-btn.danger:hover {
   background: #fef2f2;
   border-color: #fecaca;
@@ -1233,6 +1246,14 @@
 .sp-post-head-text span {
   font-size: 0.6875rem;
   color: #9ca3af;
+}
+
+/* 게시글 머리말 버튼 묶음 (수정 · 인쇄) */
+.sp-post-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
 }
 
 .sp-post-sheet .sp-sheet {

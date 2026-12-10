@@ -80,6 +80,20 @@ const formatBoardDate = (iso: string): string => {
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
 };
 
+/**
+ * 목적격 조사(을/를)를 받침 유무에 맞춰 붙입니다.
+ * (경영방침 → 경영방침을, 세부추진계획표 → 세부추진계획표를)
+ */
+const withObjectParticle = (word: string): string => {
+  const last = word.trim().slice(-1);
+  if (!last) return word;
+  const code = last.charCodeAt(0);
+  /* 한글 음절이 아니면 무난한 쪽(를)으로 둡니다. */
+  if (code < 0xac00 || code > 0xd7a3) return `${word}를`;
+  const hasFinal = (code - 0xac00) % 28 !== 0;
+  return `${word}${hasFinal ? '을' : '를'}`;
+};
+
 /** 작성한 문서 → 게시글에 보관할 내용 스냅샷 */
 const buildDocSnapshot = (data: SafetyPolicyData): SiteSafetyPolicyDocSnapshot => ({
   title: data.title,
@@ -133,6 +147,8 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
   const [view, setView] = useState<'doc' | 'board'>('board');
   /** 작성 중 여부 */
   const [writing, setWriting] = useState(false);
+  /** 수정 중인 게시글 id (새로 작성할 때는 빈 값) */
+  const [editingPostId, setEditingPostId] = useState('');
   /** 작성 중인 문서 */
   const [draft, setDraft] = useState<SafetyPolicyData | null>(null);
   /** 작성한 문서의 게시글 제목 */
@@ -242,6 +258,7 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
     /* 회사 서식 기본값에서 새로 작성합니다. (기존 문서를 고치지 않습니다) */
     const base = createEmptySafetyPolicy(siteId, siteName, siteManager || '');
     setDraft({ ...base, paper: policy.paper, boards: policy.boards });
+    setEditingPostId('');
     setPostTitle(defaultPostTitle(docKind));
     setViewPost(null);
     setHighlightId('');
@@ -250,9 +267,44 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
     setView('doc');
   };
 
+  /* ---------------- 수정 (게시글로 등록한 문서를 다시 편집) ---------------- */
+  const startEdit = (post: SiteSafetyPolicyBoardPost) => {
+    if (!canManage) {
+      alert('문서 수정은 관리자 로그인 후 가능합니다.');
+      return;
+    }
+    if (!post.content) {
+      setError('이 게시글에는 문서 내용이 없어 수정할 수 없습니다.');
+      return;
+    }
+    /* 게시글에 보관된 내용을 편집 초안으로 되살립니다.
+       (용지·게시판처럼 문서에 속하지 않는 값은 현재 설정을 그대로 씁니다) */
+    const base = createEmptySafetyPolicy(siteId, siteName, siteManager || '');
+    setDraft({
+      ...base,
+      ...post.content,
+      siteId: base.siteId,
+      siteName: base.siteName,
+      paper: policy.paper,
+      boards: policy.boards,
+      updatedAt: base.updatedAt,
+    });
+    setEditingPostId(post.id);
+    setPostTitle(post.title);
+    setViewPost(null);
+    setHighlightId('');
+    setError('');
+    setWriting(true);
+    setView('doc');
+    window.setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 40);
+  };
+
   const cancelWrite = () => {
     setDraft(null);
     setWriting(false);
+    setEditingPostId('');
     setPostTitle('');
     setError('');
   };
@@ -292,7 +344,7 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
     signerName: data.signerName.trim(),
   });
 
-  /** 작성 완료 → 게시글로 등록하고 게시판으로 이동 */
+  /** 작성 완료 → 게시글로 등록(또는 수정)하고 게시판으로 이동 */
   const submitWrite = () => {
     if (!draft) return;
     if (!postTitle.trim()) {
@@ -305,29 +357,55 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
     }
 
     const cleaned = cleanDraft(draft);
-    const post: SiteSafetyPolicyBoardPost = {
-      id: `bd-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
-      kind: 'doc',
-      title: postTitle.trim(),
-      fileName: '',
-      storageKey: '',
-      size: 0,
-      author: '관리자',
-      createdAt: new Date().toISOString(),
-      content: buildDocSnapshot(cleaned),
-    };
+    const isEdit = !!editingPostId;
+    const editingPost = isEdit
+      ? policy.boards[docKind].find(p => p.id === editingPostId)
+      : undefined;
+
+    /* 수정: 기존 게시글의 id · 등록일 · 작성자는 그대로 두고 내용만 바꿉니다.
+       새로 작성: 새 게시글을 만들어 목록 맨 앞에 넣습니다. */
+    const post: SiteSafetyPolicyBoardPost = isEdit
+      ? {
+          ...(editingPost ?? {}),
+          id: editingPostId,
+          kind: 'doc',
+          title: postTitle.trim(),
+          fileName: '',
+          storageKey: '',
+          size: 0,
+          author: editingPost?.author || '관리자',
+          createdAt: editingPost?.createdAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          content: buildDocSnapshot(cleaned),
+        }
+      : {
+          id: `bd-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+          kind: 'doc',
+          title: postTitle.trim(),
+          fileName: '',
+          storageKey: '',
+          size: 0,
+          author: '관리자',
+          createdAt: new Date().toISOString(),
+          content: buildDocSnapshot(cleaned),
+        };
+
+    const nextList = isEdit
+      ? policy.boards[docKind].map(p => (p.id === editingPostId ? post : p))
+      : [post, ...policy.boards[docKind]];
 
     const nextPolicy: SafetyPolicyData = {
       ...policy,
-      boards: { ...policy.boards, [docKind]: [post, ...policy.boards[docKind]] },
+      boards: { ...policy.boards, [docKind]: nextList },
     };
     saveSafetyPolicy(nextPolicy);
     setPolicy(getSafetyPolicy(siteId, siteName));
     setWriting(false);
     setDraft(null);
+    setEditingPostId('');
     setPostTitle('');
     setError('');
-    /* 작성한 문서를 게시글로 열어 줍니다. */
+    /* 등록·수정한 문서를 게시글로 열어 줍니다. */
     setViewPost(post);
     setHighlightId(post.id);
     setView('board');
@@ -1722,7 +1800,11 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
                   <strong className="sp-board-item-title">{post.title}</strong>
                   <span className="sp-board-item-meta">
                     {isDoc
-                      ? `직접 작성 · ${post.author} · ${formatBoardDate(post.createdAt)}`
+                      ? `직접 작성 · ${post.author} · ${formatBoardDate(post.createdAt)}${
+                          post.updatedAt
+                            ? ` · ${formatBoardDate(post.updatedAt)} 수정`
+                            : ''
+                        }`
                       : `${post.fileName} · ${formatFileSize(post.size)} · ${post.author} · ${formatBoardDate(
                           post.createdAt,
                         )}`}
@@ -1730,13 +1812,25 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
                 </div>
                 <div className="sp-board-item-actions">
                   {isDoc ? (
-                    <button
-                      type="button"
-                      className="sp-board-btn"
-                      onClick={() => (open ? setViewPost(null) : openPost(post))}
-                    >
-                      {open ? '접기' : '보기'}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className="sp-board-btn"
+                        onClick={() => (open ? setViewPost(null) : openPost(post))}
+                      >
+                        {open ? '접기' : '보기'}
+                      </button>
+                      {canManage && (
+                        <button
+                          type="button"
+                          className="sp-board-btn is-edit"
+                          onClick={() => startEdit(post)}
+                          title="작성한 문서를 다시 열어 내용을 고칩니다"
+                        >
+                          수정
+                        </button>
+                      )}
+                    </>
                   ) : (
                     <button
                       type="button"
@@ -1766,9 +1860,21 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
                           {formatPolicyDate(post.content.declaredAt)} 작성
                         </span>
                       </div>
-                      <button type="button" className="sp-board-btn" onClick={handlePostPrint}>
-                        인쇄 / PDF 저장
-                      </button>
+                      <div className="sp-post-head-actions">
+                        {canManage && (
+                          <button
+                            type="button"
+                            className="sp-board-btn is-edit"
+                            onClick={() => startEdit(post)}
+                            title="이 문서를 다시 열어 내용을 고칩니다"
+                          >
+                            수정
+                          </button>
+                        )}
+                        <button type="button" className="sp-board-btn" onClick={handlePostPrint}>
+                          인쇄 / PDF 저장
+                        </button>
+                      </div>
                     </div>
                     <div className="sp-post-sheet">
                       {sheet(postToDoc(post, policy), postSealUrl, 'post')}
@@ -1792,7 +1898,9 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
           <strong>현장소장 안전보건 경영방침</strong>
           <span className="sp-toolbar-sub">
             {writing
-              ? `${docLabel}를 작성하고 있습니다. 작성을 마치면 게시글로 등록됩니다.`
+              ? editingPostId
+                ? `${withObjectParticle(docLabel)} 수정하고 있습니다. 저장하면 게시글이 새로 추가되지 않고 그 게시글이 갱신됩니다.`
+                : `${withObjectParticle(docLabel)} 작성하고 있습니다. 작성을 마치면 게시글로 등록됩니다.`
               : '문서를 작성하면 게시판에 게시글로 등록되고, 게시글에서 A4 · A3로 출력할 수 있습니다.'}
           </span>
         </div>
@@ -1812,7 +1920,7 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
                 취소
               </button>
               <button className="btn btn-primary btn-sm" onClick={submitWrite}>
-                작성 완료 · 게시글로 등록
+                {editingPostId ? '수정 완료 · 게시글 저장' : '작성 완료 · 게시글로 등록'}
               </button>
             </>
           )}
@@ -1904,8 +2012,12 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
         <div className="sp-editor">
           <div className="sp-write-head">
             <div className="sp-write-head-text">
-              <strong>{docLabel} 작성</strong>
-              <span>작성을 마치면 게시글로 등록되어 게시판에서 다시 열어 볼 수 있습니다.</span>
+              <strong>{editingPostId ? `${docLabel} 수정` : `${docLabel} 작성`}</strong>
+              <span>
+                {editingPostId
+                  ? '저장하면 기존 게시글이 갱신됩니다. (새 게시글이 추가되지 않습니다)'
+                  : '작성을 마치면 게시글로 등록되어 게시판에서 다시 열어 볼 수 있습니다.'}
+              </span>
             </div>
             <div className="sp-write-title">
               <label htmlFor="sp-post-title">게시글 제목</label>
@@ -1932,7 +2044,7 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
             취소
           </button>
           <button className="btn btn-primary btn-sm" onClick={submitWrite}>
-            작성 완료 · 게시글로 등록
+            {editingPostId ? '수정 완료 · 게시글 저장' : '작성 완료 · 게시글로 등록'}
           </button>
         </div>
       )}

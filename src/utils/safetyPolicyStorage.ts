@@ -353,6 +353,8 @@ const normalizeBoardPost = (post: unknown): SiteSafetyPolicyBoardPost => {
     author: asText(raw.author),
     createdAt: asText(raw.createdAt),
   };
+  /* 수정한 적이 있는 게시글만 수정일시를 남깁니다. */
+  if (asText(raw.updatedAt)) base.updatedAt = asText(raw.updatedAt);
   if (base.kind === 'doc' && raw.content) {
     base.content = normalizeDocSnapshot(raw.content);
   }
