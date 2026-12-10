@@ -41,9 +41,11 @@ export const createPlanRow = (plan = ''): SiteSafetyPolicyPlanRow => ({
   id: generatePolicyRowId('pr'),
   plan,
   owner: '',
-  cycle: '매월',
-  method: '',
-  target: '',
+  cycle: '월 1회',
+  weight: 0,
+  criteria: '',
+  evidence: '',
+  months: new Array(12).fill(0),
   note: '',
 });
 
@@ -79,34 +81,64 @@ export const createEvalItem = (): SiteSafetyPolicyEvalItem => ({
   note: '',
 });
 
-/** 세부추진계획표 기본값 — 방침의 세부추진계획을 관리담당·점검주기와 함께 편성 */
+/** 12칸짜리 월별 배점 기본값 (모두 그 달 실시) */
+const fullMonths = (points: number): number[] => new Array(12).fill(points);
+
+/** 12칸짜리 빈 월별 배점 */
+const noMonths = (): number[] => new Array(12).fill(0);
+
+/** 세부추진계획표 기본값 — 회사 서식(2027년 샘플) 그대로 */
 const DEFAULT_PLAN_ROWS = (): SiteSafetyPolicyPlanRow[] => [
   {
     id: generatePolicyRowId('pr'),
-    plan: '개인안전장구 착용 생활화 정착',
+    plan: [
+      '1. 실천 할 수 있는 위험성평가 작성',
+      '· 근로자 위험성평가 등록부 작성 후 위험성평가 회의 참석',
+      '· 월 2회 위험성평가 실시',
+    ].join('\n'),
     owner: '안전관리자',
-    cycle: '매일',
-    method: '작업 전 순회점검 및 착용상태 확인',
-    target: '개인안전장구 착용률 100%',
-    note: '미착용자 즉시 작업중지',
+    cycle: '월 1회',
+    weight: 40,
+    criteria: ['· 40점: 월 2회 실시', '· 30점: 월 1회만 실시 또는 서류 형식적 작성'].join('\n'),
+    evidence: '· 근로자 위험성평가 등록부',
+    months: fullMonths(40),
+    note: '',
   },
   {
     id: generatePolicyRowId('pr'),
-    plan: 'T.B.M시 작업내용에 따른 위험요소 도출 및 안전대책 수립',
-    owner: '관리감독자',
-    cycle: '매일',
-    method: 'TBM 실시 후 위험요인 기록부 확인',
-    target: 'TBM 실시율 100%',
-    note: '작업 전 10분 이상 실시',
+    plan: ['2. TBM 100% 참여로 안전의식 고취', '· 근로자 개개인 발표 참여'].join('\n'),
+    owner: '안전관리자',
+    cycle: '월 1회',
+    weight: 40,
+    criteria: ['· 40점: TBM 실시율 100%', '· 35점: TBM 실시율 95%', '· 30점: TBM 실시율 90%'].join(
+      '\n',
+    ),
+    evidence: '· 월별 TBM 근로자 참석 기록지',
+    months: fullMonths(40),
+    note: '',
   },
   {
     id: generatePolicyRowId('pr'),
-    plan: '현실괴리된 안전교육 탈피로 감성안전 실시',
-    owner: '안전관리자',
-    cycle: '매월',
-    method: '안전교육일지 및 참석자 서명 확인',
-    target: '안전교육 이수율 100%',
-    note: '월 1회 이상 실시',
+    plan: [
+      '4. 비상대응 역량 강화를 위한 모의훈련',
+      '· 현장 시나리오 기반 비상대응 모의훈련 실시(반기 1회)',
+      '· 훈련 후 7일 이내 강평 및 비상연락망·대응절차 현행화 100%',
+    ].join('\n'),
+    owner: '현장소장',
+    cycle: '반기 1회',
+    weight: 20,
+    criteria: [
+      '· 20점: 반기 1회 훈련',
+      '· 10점: 훈련은 실시했으나 보고서 미작성',
+      '· 미실시 0점',
+    ].join('\n'),
+    evidence: [
+      '· 비상사태 모의훈련 계획서 및 훈련 시나리오',
+      '· 훈련 결과보고서(훈련 사진, 현행화된 연락망/매뉴얼)',
+    ].join('\n'),
+    // 반기 1회 → 6월·12월
+    months: noMonths().map((_, i) => (i === 5 || i === 11 ? 20 : 0)),
+    note: '',
   },
 ];
 
@@ -196,6 +228,7 @@ export const createEmptySafetyPolicy = (
   goal: '참여하는 안전으로 무재해 현장 달성',
   actionPlans: [...DEFAULT_ACTION_PLANS],
   planRows: DEFAULT_PLAN_ROWS(),
+  planScores: new Array(12).fill(0),
   evalItems: DEFAULT_EVAL_ITEMS(),
   evalTerm: '',
   evalNote: '',
@@ -225,16 +258,36 @@ const asNumber = (value: unknown): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
+/** 12칸 숫자 배열 보정 */
+const normalizeMonths = (value: unknown): number[] => {
+  const arr = Array.isArray(value) ? value : [];
+  return Array.from({ length: 12 }, (_, i) => asNumber(arr[i]));
+};
+
 /** 세부추진계획표 행 보정 */
 const normalizePlanRow = (row: unknown): SiteSafetyPolicyPlanRow => {
-  const raw = (row ?? {}) as Partial<SiteSafetyPolicyPlanRow>;
+  const raw = (row ?? {}) as Partial<SiteSafetyPolicyPlanRow> & {
+    /* 구버전(점검방법·목표 7열) 필드 — 버리지 않고 새 열로 옮깁니다 */
+    method?: unknown;
+    target?: unknown;
+  };
+  const legacyMethod = asText(raw.method);
+  const legacyTarget = asText(raw.target);
+  const criteria = asText(raw.criteria) || legacyTarget;
+  const evidence = asText(raw.evidence) || legacyMethod;
+  const months = normalizeMonths(raw.months);
+  const weight = asNumber(raw.weight);
+
   return {
     id: asText(raw.id) || generatePolicyRowId('pr'),
     plan: asText(raw.plan),
     owner: asText(raw.owner),
     cycle: asText(raw.cycle),
-    method: asText(raw.method),
-    target: asText(raw.target),
+    weight,
+    criteria,
+    evidence,
+    // 배점만 있고 월별 배점이 비어 있던 구버전 데이터는 전 월에 배점을 채웁니다.
+    months: months.some(v => v > 0) || weight <= 0 ? months : new Array(12).fill(weight),
     note: asText(raw.note),
   };
 };
@@ -274,6 +327,7 @@ const normalizeDocSnapshot = (content: unknown): SiteSafetyPolicyDocSnapshot => 
       ? raw.actionPlans.filter((p): p is string => typeof p === 'string')
       : [],
     planRows: Array.isArray(raw.planRows) ? raw.planRows.map(normalizePlanRow) : [],
+    planScores: normalizeMonths(raw.planScores),
     evalItems: Array.isArray(raw.evalItems) ? raw.evalItems.map(normalizeEvalItem) : [],
     evalTerm: asText(raw.evalTerm),
     evalNote: asText(raw.evalNote),
@@ -381,6 +435,37 @@ export const deleteSafetyPolicy = (siteId: number): void => {
   const map = readAll();
   delete map[String(siteId)];
   persist(map);
+};
+
+/* ------------------------------------------------------------------ */
+/* 집계 (세부추진계획표)                                                */
+/* ------------------------------------------------------------------ */
+
+/** 월별 목표점수 (행별 월 배점 합계, 0 = 그 달 미실시) */
+export const planMonthTargets = (rows: SiteSafetyPolicyPlanRow[]): number[] =>
+  Array.from({ length: 12 }, (_, month) =>
+    rows.reduce((sum, row) => sum + (row.months[month] ?? 0), 0),
+  );
+
+/** 연간 배점 합계 (행 배점 합) */
+export const sumPlanWeight = (rows: SiteSafetyPolicyPlanRow[]): number =>
+  rows.reduce((sum, row) => sum + row.weight, 0);
+
+/** 월 환산점수 (100점 기준) — 목표가 0 이면 0 */
+export const planMonthRate = (target: number, score: number): number => {
+  if (target <= 0) return 0;
+  return Math.round((score / target) * 1000) / 10;
+};
+
+/** 연간 환산점수 — 목표가 있는 달만 평균 */
+export const planYearRate = (rows: SiteSafetyPolicyPlanRow[], scores: number[]): number => {
+  const targets = planMonthTargets(rows);
+  const rated = targets
+    .map((target, index) => ({ target, score: scores[index] ?? 0 }))
+    .filter(item => item.target > 0);
+  if (rated.length === 0) return 0;
+  const sum = rated.reduce((acc, item) => acc + (item.score / item.target) * 100, 0);
+  return Math.round((sum / rated.length) * 10) / 10;
 };
 
 /* ------------------------------------------------------------------ */

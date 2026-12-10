@@ -1359,8 +1359,135 @@
   min-width: 46rem;
 }
 
+/* 세부추진계획표 — 19열이라 가로 스크롤이 필요합니다. */
 .sp-table-plan {
-  min-width: 38rem;
+  min-width: 62rem;
+}
+
+.sp-table-edit-plan {
+  min-width: 78rem;
+}
+
+.sp-table-scores {
+  min-width: 40rem;
+}
+
+/* ==================================================================== */
+/* 세부추진계획표 (회사 서식 — 2027년 샘플)                              */
+/* ==================================================================== */
+.sp-plan-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: #000;
+  margin-bottom: 0.75rem;
+  line-height: 1.35;
+}
+
+/* 표 바깥 테두리 박스 */
+.sp-plan-frame {
+  border: 2px solid #000;
+  padding: 0;
+  color: #000;
+}
+
+.sp-plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3125rem 0.5rem;
+  border-bottom: 1px solid #000;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.sp-plan-head-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.sp-plan-head-right {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.sp-plan-goal {
+  padding: 0.3125rem 0.5rem;
+  border-bottom: 1px solid #000;
+  font-size: 0.75rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+/* 표는 박스 안쪽에 딱 붙입니다. */
+.sp-sheet-plan .sp-plan-frame .sp-table {
+  border: none;
+}
+
+/* 여러 줄 입력 셀 */
+.sp-td-plan {
+  vertical-align: top !important;
+  text-align: left;
+}
+
+.sp-plan-line {
+  display: block;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+.sp-plan-line + .sp-plan-line {
+  margin-top: 0.0625rem;
+}
+
+/* 월별 점수 칸 — 세부추진계획표는 12칸이라 숫자가 줄바꿈되면 안 됩니다. */
+.sp-sheet-plan .sp-table th.sp-th-month,
+.sp-sheet-plan .sp-table td.sp-td-month {
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  letter-spacing: -0.03em;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* 편집용 월별 배점 입력칸 */
+.sp-cell-month {
+  width: 100%;
+  min-width: 0;
+  padding: 0.1875rem 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+  color: #111827;
+  box-sizing: border-box;
+}
+
+.sp-cell-month:focus {
+  outline: none;
+  border-color: #0c2a4d;
+  box-shadow: 0 0 0 2px rgba(12, 42, 77, 0.12);
+}
+
+/* 월별 실적 표의 행 이름 칸 */
+.sp-td-label {
+  text-align: center;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #fafbfc;
+}
+
+.sp-eval-sub {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: #111827;
 }
 
 /* ---------------- 반응형 ---------------- */
@@ -1437,6 +1564,18 @@
   margin: 14mm;
 }
 
+/* 세부추진계획표 — 회사 서식(2027년 샘플)이 가로형 19열 표라서
+   이 문서만 가로 용지를 씁니다. (전역 @page 는 여전히 쓰지 않습니다) */
+@page safety-policy-plan-page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@page safety-policy-plan-a3-page {
+  size: A3 landscape;
+  margin: 10mm;
+}
+
 @media print {
   /* 이 문서에만 전용 용지를 지정 (기본 A4) */
   .sp-sheet {
@@ -1446,6 +1585,102 @@
   /* A3 를 고른 문서는 A3 용지로 */
   .sp-sheet.is-a3 {
     page: safety-policy-a3-page;
+  }
+
+  /* 세부추진계획표는 19열 가로 표라서 가로 용지를 씁니다. */
+  .sp-sheet.sp-sheet-plan {
+    page: safety-policy-plan-page;
+    width: 100% !important;
+  }
+
+  .sp-sheet.sp-sheet-plan.is-a3 {
+    page: safety-policy-plan-a3-page;
+  }
+
+  /* 가로 용지에서는 화면용 최소너비·가로 스크롤을 풀어
+     표가 용지 폭에 맞춰 줄어들도록 합니다. */
+  .sp-sheet-plan .sp-table-scroll {
+    overflow: visible !important;
+  }
+
+  .sp-sheet-plan .sp-table-plan {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .sp-sheet-plan .sp-plan-title {
+    font-size: 15pt !important;
+    letter-spacing: 0.06em !important;
+    margin-bottom: 3mm !important;
+  }
+
+  .sp-sheet-plan.is-a3 .sp-plan-title {
+    font-size: 20pt !important;
+  }
+
+  .sp-sheet-plan .sp-plan-frame {
+    border-width: 2.2pt !important;
+  }
+
+  .sp-sheet-plan .sp-plan-head,
+  .sp-sheet-plan .sp-plan-goal {
+    padding: 1.2mm 1.6mm !important;
+    font-size: 9pt !important;
+  }
+
+  .sp-sheet-plan.is-a3 .sp-plan-head,
+  .sp-sheet-plan.is-a3 .sp-plan-goal {
+    font-size: 11pt !important;
+  }
+
+  .sp-sheet-plan .sp-table {
+    font-size: 7pt;
+  }
+
+  .sp-sheet-plan .sp-table th,
+  .sp-sheet-plan .sp-table td {
+    padding: 0.9mm 0.8mm;
+    line-height: 1.35;
+  }
+
+  /* 월별 점수 칸은 좁아서 숫자가 줄바꿈되지 않도록 합니다. */
+  .sp-sheet-plan .sp-table th.sp-th-month,
+  .sp-sheet-plan .sp-table td.sp-td-month {
+    white-space: nowrap;
+    font-size: 6.5pt !important;
+    letter-spacing: -0.02em;
+  }
+
+  .sp-sheet-plan .sp-td-month,
+  .sp-sheet-plan .sp-td-label {
+    padding-left: 0.2mm !important;
+    padding-right: 0.2mm !important;
+  }
+
+  .sp-sheet-plan .sp-table thead th {
+    font-size: 7pt;
+  }
+
+  .sp-sheet-plan .sp-plan-line {
+    line-height: 1.4;
+  }
+
+  .sp-sheet-plan .sp-table tfoot td {
+    font-weight: 700;
+  }
+
+  .sp-sheet-plan.is-a3 .sp-table,
+  .sp-sheet-plan.is-a3 .sp-table thead th {
+    font-size: 9pt;
+  }
+
+  .sp-sheet-plan.is-a3 .sp-table th,
+  .sp-sheet-plan.is-a3 .sp-table td {
+    padding: 1.4mm 1.2mm;
+  }
+
+  .sp-sheet-plan .sp-foot {
+    display: none !important;
   }
 
   /* 앱 크롬 · 툴바 · 문서 선택 · 편집화면 숨김 */

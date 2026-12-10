@@ -1095,26 +1095,44 @@ export const POLICY_CHECK_CYCLES = [
   '매주',
   '격주',
   '매월',
+  '월 1회',
+  '월 2회',
   '분기',
+  '분기 1회',
   '반기',
+  '반기 1회',
   '연간',
+  '연 1회',
 ] as const;
 
 export type PolicyCheckCycle = (typeof POLICY_CHECK_CYCLES)[number];
 
-/** 세부추진계획표 한 행 — 추진계획별 관리담당·점검주기·점검방법·목표 */
+/**
+ * 세부추진계획표 한 행
+ *
+ * 회사 서식(2027년 샘플)의 열 구성을 그대로 따릅니다.
+ *  세부추진계획 · 관리담당 · 점검주기 · 배점 · 세부평가기준 · 증빙서류
+ *  · 점검주기표(1~12월) · 비고
+ */
 export interface SiteSafetyPolicyPlanRow {
   id: string;
-  /** 추진계획 */
+  /** 세부추진계획 (여러 줄 입력 — 줄바꿈으로 구분) */
   plan: string;
   /** 관리담당 */
   owner: string;
   /** 점검주기 (POLICY_CHECK_CYCLES 중 하나 또는 직접 입력) */
   cycle: string;
-  /** 점검방법 */
-  method: string;
-  /** 목표 (성과지표) */
-  target: string;
+  /** 배점 (만점 기준 점수) */
+  weight: number;
+  /** 세부평가기준 (득점 구간별 기준 — 여러 줄) */
+  criteria: string;
+  /** 증빙서류 (여러 줄) */
+  evidence: string;
+  /**
+   * 점검주기표 — 12칸(1~12월)의 배점.
+   * 0 이면 그 달은 미실시(빈칸), 값이 있으면 그 달 목표점수에 더해집니다.
+   */
+  months: number[];
   /** 비고 */
   note: string;
 }
@@ -1152,6 +1170,8 @@ export interface SiteSafetyPolicyDocSnapshot {
   actionPlans: string[];
   /** 세부추진계획표 */
   planRows: SiteSafetyPolicyPlanRow[];
+  /** 세부추진계획표 월별 취득점수 (12칸) */
+  planScores: number[];
   /** 성과평가표 */
   evalItems: SiteSafetyPolicyEvalItem[];
   /** 성과평가 기간 */
@@ -1211,6 +1231,11 @@ export interface SiteSafetyPolicy {
   actionPlans: string[];
   /** 세부추진계획표 (관리담당·점검주기 포함) */
   planRows: SiteSafetyPolicyPlanRow[];
+  /**
+   * 세부추진계획표 — 월별 취득점수(실적) 12칸.
+   * 목표점수는 planRows 의 월별 배점 합계로 자동 계산합니다.
+   */
+  planScores: number[];
   /** 성과평가표 */
   evalItems: SiteSafetyPolicyEvalItem[];
   /** 성과평가 기간 (예: 2026년 상반기) */

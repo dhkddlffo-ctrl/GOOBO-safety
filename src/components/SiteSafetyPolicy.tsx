@@ -24,6 +24,10 @@ import {
   checkedMonthCount,
   POLICY_MONTHS,
   emptyMonths,
+  planMonthTargets,
+  planMonthRate,
+  sumPlanWeight,
+  planYearRate,
 } from '../utils/safetyPolicyStorage';
 import {
   putFile,
@@ -83,6 +87,7 @@ const buildDocSnapshot = (data: SafetyPolicyData): SiteSafetyPolicyDocSnapshot =
   goal: data.goal,
   actionPlans: data.actionPlans,
   planRows: data.planRows,
+  planScores: data.planScores,
   evalItems: data.evalItems,
   evalTerm: data.evalTerm,
   evalNote: data.evalNote,
@@ -264,11 +269,11 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
         plan: row.plan.trim(),
         owner: row.owner.trim(),
         cycle: row.cycle.trim(),
-        method: row.method.trim(),
-        target: row.target.trim(),
+        criteria: row.criteria.trim(),
+        evidence: row.evidence.trim(),
         note: row.note.trim(),
       }))
-      .filter(row => row.plan || row.owner || row.method || row.target || row.note),
+      .filter(row => row.plan || row.owner || row.criteria || row.evidence || row.note),
     evalItems: data.evalItems
       .map(item => ({
         ...item,
@@ -702,72 +707,144 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
   };
 
   /* ---------------- 서식 2 : 세부추진계획표 ---------------- */
-  const planSheet = (data: SafetyPolicyData, seal: string, variant?: 'post') => {
+  const planSheet = (data: SafetyPolicyData, _seal: string, variant?: 'post') => {
     const rows = data.planRows;
-    return (
-      <div className={`${sheetClass('plan', variant)} sp-sheet-table`}>
-        <div className="sp-title-box">
-          <h1 className="sp-title sp-title--long">{docTitle(data, 'plan')}</h1>
-        </div>
+    const targets = planMonthTargets(rows);
+    const scores = data.planScores;
+    const year = data.declaredAt ? data.declaredAt.slice(0, 4) : '';
+    /** 여러 줄 입력 → 줄 단위 */
+    const lines = (text: string) => text.split('\n').filter(line => line.trim());
 
-        <div className="sp-body-box sp-body-table">
-          <div className="sp-meta">
-            <span>현장명 : {data.siteName}</span>
-            <span>시행일 : {formatPolicyDate(data.declaredAt) || '-'}</span>
+    return (
+      <div className={`${sheetClass('plan', variant)} sp-sheet-table sp-sheet-plan`}>
+        <h1 className="sp-plan-title">
+          ( {year || '　　'} ) 년도 현장소장 안전보건 목표 세부추진계획
+        </h1>
+
+        <div className="sp-plan-frame">
+          <div className="sp-plan-head">
+            <span className="sp-plan-head-left">현장명 : {data.siteName}</span>
+            <span className="sp-plan-head-right">
+              작성일 {data.declaredAt ? data.declaredAt.replace(/-/g, '-') : '-'}
+            </span>
           </div>
 
-          <section className="sp-block sp-block-summary">
-            <p className="sp-line">- 안전보건 방침 : {data.statement || '-'}</p>
-            <p className="sp-line">- 안전보건 목표 : {data.goal || '-'}</p>
-          </section>
+          <div className="sp-plan-goal">안전보건목표 : {data.goal || '-'}</div>
 
           <div className="sp-table-scroll">
             <table className="sp-table sp-table-plan">
               <colgroup>
-                <col style={{ width: '7%' }} />
-                <col style={{ width: '26%' }} />
-                <col style={{ width: '12%' }} />
-                <col style={{ width: '9%' }} />
-                <col style={{ width: '21%' }} />
-                <col style={{ width: '17%' }} />
-                <col style={{ width: '8%' }} />
+                <col style={{ width: '19%' }} />
+                <col style={{ width: '6.5%' }} />
+                <col style={{ width: '5.5%' }} />
+                <col style={{ width: '3.5%' }} />
+                <col style={{ width: '17.5%' }} />
+                <col style={{ width: '13%' }} />
+                {POLICY_MONTHS.map((_, index) => (
+                  <col key={index} style={{ width: '2.4%' }} />
+                ))}
+                <col style={{ width: '6.2%' }} />
               </colgroup>
               <thead>
                 <tr>
-                  <th>연번</th>
-                  <th>추진계획</th>
-                  <th>관리담당</th>
-                  <th>점검주기</th>
-                  <th>점검방법</th>
-                  <th>목표</th>
-                  <th>비고</th>
+                  <th rowSpan={2}>세부추진계획</th>
+                  <th rowSpan={2}>관리담당</th>
+                  <th rowSpan={2}>점검주기</th>
+                  <th rowSpan={2}>배점</th>
+                  <th rowSpan={2}>세부평가기준</th>
+                  <th rowSpan={2}>증빙서류</th>
+                  <th colSpan={12}>점검 주기표</th>
+                  <th rowSpan={2}>비고</th>
+                </tr>
+                <tr>
+                  {POLICY_MONTHS.map(month => (
+                    <th key={month} className="sp-th-month">
+                      {month.replace('월', '')}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 ? (
                   <tr>
-                    <td className="sp-td-center" colSpan={7}>
+                    <td className="sp-td-center" colSpan={19}>
                       등록된 세부추진계획이 없습니다.
                     </td>
                   </tr>
                 ) : (
-                  rows.map((row, index) => (
+                  rows.map(row => (
                     <tr key={row.id}>
-                      <td className="sp-td-num">{index + 1}</td>
-                      <td>{row.plan}</td>
+                      <td className="sp-td-plan">
+                        {lines(row.plan).map((line, i) => (
+                          <span key={i} className="sp-plan-line">
+                            {line}
+                          </span>
+                        ))}
+                      </td>
                       <td className="sp-td-center">{row.owner}</td>
                       <td className="sp-td-center">{row.cycle}</td>
-                      <td>{row.method}</td>
-                      <td>{row.target}</td>
+                      <td className="sp-td-center">{row.weight || ''}</td>
+                      <td className="sp-td-plan">
+                        {lines(row.criteria).map((line, i) => (
+                          <span key={i} className="sp-plan-line">
+                            {line}
+                          </span>
+                        ))}
+                      </td>
+                      <td className="sp-td-plan">
+                        {lines(row.evidence).map((line, i) => (
+                          <span key={i} className="sp-plan-line">
+                            {line}
+                          </span>
+                        ))}
+                      </td>
+                      {row.months.map((point, index) => (
+                        <td key={index} className="sp-td-month">
+                          {point ? point : ''}
+                        </td>
+                      ))}
                       <td className="sp-td-center">{row.note}</td>
                     </tr>
                   ))
                 )}
               </tbody>
+              <tfoot>
+                <tr>
+                  <td className="sp-td-center" colSpan={6}>
+                    목표점수(만점)
+                  </td>
+                  {targets.map((target, index) => (
+                    <td key={index} className="sp-td-month">
+                      {target || ''}
+                    </td>
+                  ))}
+                  <td />
+                </tr>
+                <tr>
+                  <td className="sp-td-center" colSpan={6}>
+                    취득 점수(실적)
+                  </td>
+                  {scores.map((score, index) => (
+                    <td key={index} className="sp-td-month">
+                      {score || ''}
+                    </td>
+                  ))}
+                  <td />
+                </tr>
+                <tr>
+                  <td className="sp-td-center" colSpan={6}>
+                    환산 점수(100점 기준) 당월 취득점수 / 당월 목표점수 × 100
+                  </td>
+                  {targets.map((target, index) => (
+                    <td key={index} className="sp-td-month">
+                      {target > 0 ? planMonthRate(target, scores[index] ?? 0) : ''}
+                    </td>
+                  ))}
+                  <td />
+                </tr>
+              </tfoot>
             </table>
           </div>
-
-          {signBlock(data, seal)}
         </div>
 
         <div className="sp-foot">{data.siteName}</div>
@@ -1038,132 +1115,244 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
   );
 
   /* ---------------- 편집 : 세부추진계획표 ---------------- */
-  const planEditor = (d: SafetyPolicyData) => (
-    <>
-      <p className="sp-hint sp-hint-top">
-        방침·목표 문구는 <strong>경영방침</strong> 문서에서 수정합니다. 표의 행을 추가·삭제하며
-        관리담당과 점검주기를 지정하세요.
-      </p>
+  const planEditor = (d: SafetyPolicyData) => {
+    const targets = planMonthTargets(d.planRows);
+    return (
+      <>
+        <div className="sp-field-row sp-field-row-2">
+          <div className="sp-field">
+            <label>안전보건목표</label>
+            <input
+              type="text"
+              value={d.goal}
+              onChange={e => setField('goal', e.target.value)}
+              placeholder="예) 작업전 유해요소 제거로 무재해현장 달성"
+            />
+          </div>
+          <div className="sp-field">
+            <label>배점 합계</label>
+            <input type="text" value={`${sumPlanWeight(d.planRows)}점`} readOnly />
+          </div>
+        </div>
 
-      <div className="sp-table-scroll">
-        <table className="sp-table sp-table-edit">
-          <thead>
-            <tr>
-              <th className="sp-col-no">연번</th>
-              <th>추진계획</th>
-              <th className="sp-col-owner">관리담당</th>
-              <th className="sp-col-cycle">점검주기</th>
-              <th>점검방법</th>
-              <th>목표</th>
-              <th className="sp-col-note">비고</th>
-              <th className="sp-col-act">관리</th>
-            </tr>
-          </thead>
-          <tbody>
-            {d.planRows.map((row, index) => (
-              <tr key={row.id}>
-                <td className="sp-td-num">{index + 1}</td>
-                <td>
-                  <textarea
-                    className="sp-cell-area"
-                    rows={2}
-                    value={row.plan}
-                    onChange={e => updatePlanRow(index, { plan: e.target.value })}
-                    placeholder="추진계획"
-                  />
-                </td>
-                <td>
-                  <input
-                    className="sp-cell-input"
-                    type="text"
-                    value={row.owner}
-                    onChange={e => updatePlanRow(index, { owner: e.target.value })}
-                    placeholder="관리담당"
-                  />
-                </td>
-                <td>
-                  <select
-                    className="sp-cell-select"
-                    value={row.cycle}
-                    onChange={e => updatePlanRow(index, { cycle: e.target.value })}
-                  >
-                    {cycleOptions(row.cycle).map(option => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <textarea
-                    className="sp-cell-area"
-                    rows={2}
-                    value={row.method}
-                    onChange={e => updatePlanRow(index, { method: e.target.value })}
-                    placeholder="점검방법"
-                  />
-                </td>
-                <td>
-                  <textarea
-                    className="sp-cell-area"
-                    rows={2}
-                    value={row.target}
-                    onChange={e => updatePlanRow(index, { target: e.target.value })}
-                    placeholder="목표"
-                  />
-                </td>
-                <td>
-                  <input
-                    className="sp-cell-input"
-                    type="text"
-                    value={row.note}
-                    onChange={e => updatePlanRow(index, { note: e.target.value })}
-                    placeholder="비고"
-                  />
-                </td>
-                <td>
-                  <div className="sp-row-actions">
-                    <button
-                      type="button"
-                      className="sp-row-btn sm"
-                      onClick={() => movePlanRow(index, -1)}
-                      disabled={index === 0}
-                      title="위로"
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      className="sp-row-btn sm"
-                      onClick={() => movePlanRow(index, 1)}
-                      disabled={index === d.planRows.length - 1}
-                      title="아래로"
-                    >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      className="sp-row-btn sm danger"
-                      onClick={() => removePlanRow(index)}
-                      title="삭제"
-                    >
-                      ×
-                    </button>
-                  </div>
-                </td>
+        <p className="sp-hint">
+          점검주기표 칸에 그 달의 <strong>배점</strong>을 적습니다. 비워 두면 그 달은 미실시입니다.
+        </p>
+
+        <div className="sp-table-scroll">
+          <table className="sp-table sp-table-edit sp-table-edit-plan">
+            <thead>
+              <tr>
+                <th className="sp-col-no">연번</th>
+                <th>세부추진계획</th>
+                <th className="sp-col-owner">관리담당</th>
+                <th className="sp-col-cycle">점검주기</th>
+                <th className="sp-col-weight">배점</th>
+                <th>세부평가기준</th>
+                <th>증빙서류</th>
+                {POLICY_MONTHS.map(month => (
+                  <th key={month} className="sp-th-month">
+                    {month.replace('월', '')}
+                  </th>
+                ))}
+                <th className="sp-col-note">비고</th>
+                <th className="sp-col-act">관리</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {d.planRows.map((row, index) => (
+                <tr key={row.id}>
+                  <td className="sp-td-num">{index + 1}</td>
+                  <td>
+                    <textarea
+                      className="sp-cell-area"
+                      rows={4}
+                      value={row.plan}
+                      onChange={e => updatePlanRow(index, { plan: e.target.value })}
+                      placeholder="1. 추진계획&#10;· 세부내용"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      className="sp-cell-input"
+                      type="text"
+                      value={row.owner}
+                      onChange={e => updatePlanRow(index, { owner: e.target.value })}
+                      placeholder="관리담당"
+                    />
+                  </td>
+                  <td>
+                    <select
+                      className="sp-cell-select"
+                      value={row.cycle}
+                      onChange={e => updatePlanRow(index, { cycle: e.target.value })}
+                    >
+                      {cycleOptions(row.cycle).map(option => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <input
+                      className="sp-cell-input sp-cell-num"
+                      type="number"
+                      min={0}
+                      value={row.weight || ''}
+                      onChange={e => {
+                        const next = Number(e.target.value) || 0;
+                        const hadAll = row.months.every(v => v === row.weight);
+                        updatePlanRow(index, {
+                          weight: next,
+                          // 전 월에 같은 배점이 채워져 있었으면 새 배점으로 함께 바꿉니다.
+                          months: hadAll ? new Array(12).fill(next) : row.months,
+                        });
+                      }}
+                      placeholder="0"
+                    />
+                  </td>
+                  <td>
+                    <textarea
+                      className="sp-cell-area"
+                      rows={4}
+                      value={row.criteria}
+                      onChange={e => updatePlanRow(index, { criteria: e.target.value })}
+                      placeholder="· 40점: …&#10;· 30점: …"
+                    />
+                  </td>
+                  <td>
+                    <textarea
+                      className="sp-cell-area"
+                      rows={4}
+                      value={row.evidence}
+                      onChange={e => updatePlanRow(index, { evidence: e.target.value })}
+                      placeholder="· 증빙서류"
+                    />
+                  </td>
+                  {row.months.map((point, monthIndex) => (
+                    <td key={monthIndex} className="sp-td-month">
+                      <input
+                        className="sp-cell-month"
+                        type="number"
+                        min={0}
+                        value={point || ''}
+                        onChange={e => {
+                          const next = [...row.months];
+                          next[monthIndex] = Number(e.target.value) || 0;
+                          updatePlanRow(index, { months: next });
+                        }}
+                        placeholder=""
+                      />
+                    </td>
+                  ))}
+                  <td>
+                    <input
+                      className="sp-cell-input"
+                      type="text"
+                      value={row.note}
+                      onChange={e => updatePlanRow(index, { note: e.target.value })}
+                      placeholder="비고"
+                    />
+                  </td>
+                  <td>
+                    <div className="sp-row-actions">
+                      <button
+                        type="button"
+                        className="sp-row-btn sm"
+                        onClick={() => movePlanRow(index, -1)}
+                        disabled={index === 0}
+                        title="위로"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="sp-row-btn sm"
+                        onClick={() => movePlanRow(index, 1)}
+                        disabled={index === d.planRows.length - 1}
+                        title="아래로"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="sp-row-btn sm danger"
+                        onClick={() => removePlanRow(index)}
+                        title="삭제"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-      <button type="button" className="sp-add-plan" onClick={addPlanRow}>
-        ＋ 추진계획 행 추가
-      </button>
+        <button type="button" className="sp-add-plan" onClick={addPlanRow}>
+          ＋ 추진계획 행 추가
+        </button>
 
-      {signEditor(d)}
-    </>
-  );
+        <h3 className="sp-eval-sub">월별 취득 점수(실적)</h3>
+        <p className="sp-hint">
+          그 달에 실제로 받은 점수를 적습니다. 환산점수는 취득점수 ÷ 목표점수 × 100 으로 자동
+          계산됩니다. (연간 환산 {planYearRate(d.planRows, d.planScores)}%)
+        </p>
+        <div className="sp-table-scroll">
+          <table className="sp-table sp-table-edit sp-table-scores">
+            <thead>
+              <tr>
+                <th>구분</th>
+                {POLICY_MONTHS.map(month => (
+                  <th key={month}>{month.replace('월', '')}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="sp-td-label">목표점수</td>
+                {targets.map((target, index) => (
+                  <td key={index} className="sp-td-month">
+                    {target || ''}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="sp-td-label">취득점수</td>
+                {d.planScores.map((score, index) => (
+                  <td key={index} className="sp-td-month">
+                    <input
+                      className="sp-cell-month"
+                      type="number"
+                      min={0}
+                      value={score || ''}
+                      onChange={e => {
+                        const next = [...d.planScores];
+                        next[index] = Number(e.target.value) || 0;
+                        setField('planScores', next);
+                      }}
+                    />
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="sp-td-label">환산점수</td>
+                {targets.map((target, index) => (
+                  <td key={index} className="sp-td-month">
+                    {target > 0 ? planMonthRate(target, d.planScores[index] ?? 0) : ''}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {signEditor(d)}
+      </>
+    );
+  };
 
   /* ---------------- 편집 : 성과평가표 ---------------- */
   const evalEditor = (d: SafetyPolicyData) => (
