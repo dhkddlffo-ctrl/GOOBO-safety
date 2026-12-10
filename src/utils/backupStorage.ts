@@ -26,6 +26,7 @@ import {
   putStaffDocFile,
   deleteStaffDocFile,
 } from './staffDocsStorage';
+import { logAudit } from './auditStorage';
 
 /* ------------------------------------------------------------------ */
 /* 백업 대상 정의                                                       */
@@ -107,6 +108,12 @@ export const BACKUP_DATA_KEYS: BackupKeySpec[] = [
   { key: 'gubo_hq_favorites', label: '즐겨찾기', merge: 'union', group: '본사 게시판' },
   { key: 'gubo_hq_recent', label: '최근 본 자료', merge: 'union', group: '본사 게시판' },
   { key: 'gubo_hq_last_seen', label: '새 글 확인 시각', merge: 'skip', group: '본사 게시판' },
+
+  /* ---- 계정 · 감사 ---- */
+  /* 계정은 복원 시 덮어쓰기에서만 반영합니다(병합 시 건너뜀).
+     → 다른 기기 백업을 합쳐도 현재 로그인 계정이 사라지지 않습니다. */
+  { key: 'gubo_accounts', label: '관리자 계정', merge: 'skip', group: '계정·감사' },
+  { key: 'gubo_audit_logs', label: '감사 로그', group: '계정·감사' },
 ];
 
 /** 백업 화면 그룹 순서 */
@@ -118,6 +125,7 @@ export const BACKUP_GROUPS = [
   '현장 서식',
   '건의·작업중지',
   '본사 게시판',
+  '계정·감사',
 ] as const;
 
 /** 복원 시 허용하는 키 목록 (그 외 키는 무시 → 임의 키 주입 방지) */
@@ -333,6 +341,12 @@ export const downloadBackup = async (includeFiles: boolean): Promise<CreateBacku
 
   // 다운로드가 시작된 뒤 정리
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+
+  logAudit({
+    action: 'export',
+    area: '백업',
+    summary: `전체 백업 내려받기${includeFiles ? ' (첨부파일 포함)' : ' (데이터만)'}`,
+  });
   return result;
 };
 
@@ -658,6 +672,12 @@ export const applyBackup = async (
       failedFiles += 1;
     }
   }
+
+  logAudit({
+    action: 'restore',
+    area: '백업',
+    summary: `백업 복원 (${mode === 'replace' ? '덮어쓰기' : '병합'}) — 데이터 ${appliedKeys}건, 파일 ${restoredFiles}건`,
+  });
 
   return { appliedKeys, removedKeys, restoredFiles, skipped, restoredBySource, failedFiles };
 };

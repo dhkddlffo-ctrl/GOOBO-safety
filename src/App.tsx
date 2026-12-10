@@ -9,7 +9,7 @@ import HqBoardPage from './pages/HqBoardPage';
 import AdminPage from './pages/AdminPage';
 import LoginModal from './components/LoginModal';
 import Icon from './components/Icon';
-import { isAuthenticated, logout } from './utils/auth';
+import { currentUserName, initAuth, isAuthenticated, logout } from './utils/auth';
 import { countNewHqPosts, HQ_CHANGED_EVENT, markHqSeen } from './utils/hqStorage';
 import './App.css';
 
@@ -74,16 +74,28 @@ function App() {
   const [preselectedTab, setPreselectedTab] = useState<string | undefined>();
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userName, setUserName] = useState('');
   const [newHqCount, setNewHqCount] = useState(0);
+  const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
-    setIsLoggedIn(isAuthenticated());
+    // 계정 저장소를 먼저 준비한 뒤 로그인 상태를 판정합니다.
+    let alive = true;
+    initAuth().finally(() => {
+      if (!alive) return;
+      setIsLoggedIn(isAuthenticated());
+      setUserName(currentUserName());
+      setAuthReady(true);
+    });
 
     // 본사 게시판 새 소식 배지
     const syncBadge = () => setNewHqCount(countNewHqPosts());
     syncBadge();
     window.addEventListener(HQ_CHANGED_EVENT, syncBadge);
-    return () => window.removeEventListener(HQ_CHANGED_EVENT, syncBadge);
+    return () => {
+      alive = false;
+      window.removeEventListener(HQ_CHANGED_EVENT, syncBadge);
+    };
   }, []);
 
   useEffect(() => {
@@ -137,12 +149,14 @@ function App() {
 
   const handleLoginSuccess = () => {
     setIsLoggedIn(true);
+    setUserName(currentUserName());
     setCurrentPage('admin');
   };
 
   const handleLogout = () => {
     logout();
     setIsLoggedIn(false);
+    setUserName('');
     setCurrentPage('home');
   };
 
@@ -174,16 +188,20 @@ function App() {
           <div className="auth-section">
             {isLoggedIn ? (
               <div className="user-menu">
-                <span className="admin-badge">
+                <span className="admin-badge" title="관리자로 로그인됨">
                   <Icon name="shield" size={13} />
-                  관리자
+                  {userName || '관리자'}
                 </span>
                 <button className="btn-logout" onClick={handleLogout}>
                   로그아웃
                 </button>
               </div>
             ) : (
-              <button className="btn-login" onClick={() => setShowLoginModal(true)}>
+              <button
+                className="btn-login"
+                onClick={() => setShowLoginModal(true)}
+                disabled={!authReady}
+              >
                 관리자 로그인
               </button>
             )}

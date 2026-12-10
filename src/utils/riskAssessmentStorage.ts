@@ -7,6 +7,7 @@
 
 import { RiskAssessment, RiskRow, RiskAttachment, RiskGrade, RiskScore } from '../types';
 import { putFile, getFile, deleteFile, generateStorageKey } from './documentStorage';
+import { logAudit } from './auditStorage';
 
 /* ------------------------------------------------------------------ */
 /* 상수                                                                */
@@ -233,11 +234,29 @@ export const saveRiskAssessment = (assessment: RiskAssessment): void => {
   if (index >= 0) all[index] = next;
   else all.unshift(next);
   localStorage.setItem(ASSESSMENTS_KEY, JSON.stringify(all));
+  logAudit({
+    action: index >= 0 ? 'update' : 'create',
+    area: '위험성평가',
+    summary: `${assessment.siteName || `현장 ${assessment.siteId}`} 위험성평가 ${
+      assessment.isDraft ? '임시저장' : index >= 0 ? '수정' : '작성'
+    }`,
+    siteId: assessment.siteId,
+    siteName: assessment.siteName,
+  });
 };
 
 export const deleteRiskAssessment = (id: string): void => {
-  const all = getRiskAssessments().filter(a => a.id !== id);
-  localStorage.setItem(ASSESSMENTS_KEY, JSON.stringify(all));
+  const all = getRiskAssessments();
+  const target = all.find(a => a.id === id);
+  const next = all.filter(a => a.id !== id);
+  localStorage.setItem(ASSESSMENTS_KEY, JSON.stringify(next));
+  logAudit({
+    action: 'delete',
+    area: '위험성평가',
+    summary: `${target?.siteName || `현장 ${target?.siteId ?? '-'}`} 위험성평가 삭제`,
+    siteId: target?.siteId,
+    siteName: target?.siteName,
+  });
 };
 
 /* ------------------------------------------------------------------ */

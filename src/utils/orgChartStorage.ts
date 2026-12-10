@@ -1,4 +1,5 @@
 import { SiteOrgChart, OrgTier, OrgUnit, OrgMember } from '../types';
+import { logAudit } from './auditStorage';
 
 /**
  * 현장별 안전 조직도 + 업무분장 저장소
@@ -538,15 +539,31 @@ export const getOrgChart = (siteId: number, siteName: string): SiteOrgChart => {
 /** 조직도 저장 */
 export const saveOrgChart = (chart: SiteOrgChart): void => {
   const map = readAll();
+  const isNew = !map[String(chart.siteId)];
   map[String(chart.siteId)] = { ...chart, updatedAt: new Date().toISOString() };
   persist(map);
+  logAudit({
+    action: isNew ? 'create' : 'update',
+    area: '안전조직도',
+    summary: `${chart.siteName || `현장 ${chart.siteId}`} 안전조직도 ${isNew ? '작성' : '수정'}`,
+    siteId: chart.siteId,
+    siteName: chart.siteName,
+  });
 };
 
 /** 조직도 삭제 (기본 서식으로 되돌림) */
 export const deleteOrgChart = (siteId: number): void => {
   const map = readAll();
+  const target = map[String(siteId)];
   delete map[String(siteId)];
   persist(map);
+  logAudit({
+    action: 'delete',
+    area: '안전조직도',
+    summary: `${target?.siteName || `현장 ${siteId}`} 안전조직도 삭제`,
+    siteId,
+    siteName: target?.siteName,
+  });
 };
 
 /* ------------------------------------------------------------------ */

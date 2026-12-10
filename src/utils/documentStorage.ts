@@ -1,4 +1,5 @@
 import { SiteDocument } from '../types';
+import { logAudit } from './auditStorage';
 
 /**
  * 현장문서 저장소
@@ -207,6 +208,13 @@ export const saveDocument = (doc: SiteDocument): void => {
   const docs = getDocuments();
   docs.unshift(doc);
   persist(docs);
+  logAudit({
+    action: 'create',
+    area: '현장문서',
+    summary: `문서 업로드 — ${doc.title || doc.fileName || doc.id}`,
+    siteId: doc.siteId,
+    siteName: doc.siteName,
+  });
 };
 
 export const updateDocument = (id: string, updates: Partial<SiteDocument>): void => {
@@ -215,6 +223,14 @@ export const updateDocument = (id: string, updates: Partial<SiteDocument>): void
   if (index !== -1) {
     docs[index] = { ...docs[index], ...updates };
     persist(docs);
+    const saved = docs[index];
+    logAudit({
+      action: 'update',
+      area: '현장문서',
+      summary: `문서 수정 — ${saved.title || saved.fileName || id}`,
+      siteId: saved.siteId,
+      siteName: saved.siteName,
+    });
   }
 };
 
@@ -230,10 +246,23 @@ export const deleteDocument = async (id: string): Promise<void> => {
     }
   }
   persist(docs.filter(d => d.id !== id));
+  logAudit({
+    action: 'delete',
+    area: '현장문서',
+    summary: `문서 삭제 — ${target?.title || target?.fileName || id}`,
+    siteId: target?.siteId,
+    siteName: target?.siteName,
+  });
 };
 
 export const clearAllDocuments = (): void => {
+  const count = getDocuments().length;
   localStorage.removeItem(DOCS_KEY);
+  logAudit({
+    action: 'delete',
+    area: '현장문서',
+    summary: `문서 전체 삭제 (${count}건)`,
+  });
 };
 
 /* ------------------------------------------------------------------ */

@@ -7,6 +7,7 @@ import {
   writeArray,
   type ArrayReadResult,
 } from './safeStorage';
+import { logAudit } from './auditStorage';
 
 // 로컬스토리지 키
 const SUGGESTIONS_KEY = 'gubo_suggestions';
@@ -26,6 +27,13 @@ export const getSuggestions = (): Suggestion[] => readArray<Suggestion>(SUGGESTI
 
 export const saveSuggestion = (suggestion: Suggestion): void => {
   writeArray(SUGGESTIONS_KEY, [suggestion, ...getSuggestions()]);
+  logAudit({
+    action: 'create',
+    area: '건의사항',
+    summary: `건의 접수 — ${suggestion.siteName || `현장 ${suggestion.siteId}`} / ${suggestion.title || suggestion.category}`,
+    siteId: suggestion.siteId,
+    siteName: suggestion.siteName,
+  });
 };
 
 export const updateSuggestion = (id: string, updates: Partial<Suggestion>): void => {
@@ -34,14 +42,30 @@ export const updateSuggestion = (id: string, updates: Partial<Suggestion>): void
   if (index !== -1) {
     suggestions[index] = { ...suggestions[index], ...updates };
     writeArray(SUGGESTIONS_KEY, suggestions);
+    const saved = suggestions[index];
+    logAudit({
+      action: 'update',
+      area: '건의사항',
+      summary: `건의 처리 수정 — ${saved.siteName || `현장 ${saved.siteId}`} / ${saved.title || saved.category} (${saved.status})`,
+      siteId: saved.siteId,
+      siteName: saved.siteName,
+    });
   }
 };
 
 export const deleteSuggestion = (id: string): void => {
+  const target = getSuggestions().find(s => s.id === id);
   writeArray(
     SUGGESTIONS_KEY,
     getSuggestions().filter(s => s.id !== id),
   );
+  logAudit({
+    action: 'delete',
+    area: '건의사항',
+    summary: `건의 삭제 — ${target?.siteName || `현장 ${target?.siteId ?? '-'}`} / ${target?.title || id}`,
+    siteId: target?.siteId,
+    siteName: target?.siteName,
+  });
 };
 
 // 작업중지권 관련 함수
@@ -50,6 +74,13 @@ export const getWorkStops = (): WorkStopRequest[] =>
 
 export const saveWorkStop = (workStop: WorkStopRequest): void => {
   writeArray(WORK_STOPS_KEY, [workStop, ...getWorkStops()]);
+  logAudit({
+    action: 'create',
+    area: '작업중지',
+    summary: `작업중지 요청 — ${workStop.siteName || `현장 ${workStop.siteId}`} / ${workStop.dangerType}${workStop.location ? ` (${workStop.location})` : ''}`,
+    siteId: workStop.siteId,
+    siteName: workStop.siteName,
+  });
 };
 
 export const updateWorkStop = (id: string, updates: Partial<WorkStopRequest>): void => {
@@ -58,14 +89,30 @@ export const updateWorkStop = (id: string, updates: Partial<WorkStopRequest>): v
   if (index !== -1) {
     workStops[index] = { ...workStops[index], ...updates };
     writeArray(WORK_STOPS_KEY, workStops);
+    const saved = workStops[index];
+    logAudit({
+      action: 'update',
+      area: '작업중지',
+      summary: `작업중지 처리 — ${saved.siteName || `현장 ${saved.siteId}`} / ${saved.status}`,
+      siteId: saved.siteId,
+      siteName: saved.siteName,
+    });
   }
 };
 
 export const deleteWorkStop = (id: string): void => {
+  const target = getWorkStops().find(w => w.id === id);
   writeArray(
     WORK_STOPS_KEY,
     getWorkStops().filter(w => w.id !== id),
   );
+  logAudit({
+    action: 'delete',
+    area: '작업중지',
+    summary: `작업중지 요청 삭제 — ${target?.siteName || `현장 ${target?.siteId ?? '-'}`}`,
+    siteId: target?.siteId,
+    siteName: target?.siteName,
+  });
 };
 
 // ID 생성 함수
@@ -148,6 +195,13 @@ export const addSite = (site: Site): void => {
   const sites = getSites();
   sites.push(site);
   saveSites(sites);
+  logAudit({
+    action: 'create',
+    area: '현장',
+    summary: `현장 등록 — ${site.name}`,
+    siteId: site.id,
+    siteName: site.name,
+  });
 };
 
 export const updateSite = (id: number, updates: Partial<Site>): void => {
@@ -156,13 +210,28 @@ export const updateSite = (id: number, updates: Partial<Site>): void => {
   if (index !== -1) {
     sites[index] = { ...sites[index], ...updates };
     saveSites(sites);
+    logAudit({
+      action: 'update',
+      area: '현장',
+      summary: `현장 정보 수정 — ${sites[index].name}`,
+      siteId: id,
+      siteName: sites[index].name,
+    });
   }
 };
 
 export const deleteSite = (id: number): void => {
   const sites = getSites();
+  const target = sites.find(s => s.id === id);
   const filtered = sites.filter(s => s.id !== id);
   saveSites(filtered);
+  logAudit({
+    action: 'delete',
+    area: '현장',
+    summary: `현장 삭제 — ${target?.name ?? `현장 ${id}`}`,
+    siteId: id,
+    siteName: target?.name,
+  });
 };
 
 export const generateSiteId = (): number => {

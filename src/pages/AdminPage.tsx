@@ -58,6 +58,29 @@ import AccidentTrend from '../components/AccidentTrend';
 import AccidentReviewReport from '../components/AccidentReviewReport';
 import { getCaseKind } from '../utils/diseaseOpinion';
 import { formatDateKo, formatTenure } from '../utils/accidentReport';
+import {
+  changePassword,
+  createAccount,
+  deleteAccount,
+  getAccounts,
+  roleLabel,
+  updateAccount,
+  type Account,
+  type AccountRole,
+} from '../utils/accountsStorage';
+import {
+  auditActionLabel,
+  auditActionTone,
+  auditAreas,
+  clearAuditLogs,
+  countAuditLogs,
+  downloadAuditCsv,
+  filterAuditLogs,
+  formatAuditTime,
+  type AuditAction,
+  type AuditLog,
+} from '../utils/auditStorage';
+import { canManageAccounts, currentRole, getSession } from '../utils/auth';
 
 type AdminTab =
   | 'workstops'
@@ -68,6 +91,8 @@ type AdminTab =
   | 'staff'
   | 'sites'
   | 'completed'
+  | 'accounts'
+  | 'audit'
   | 'backup';
 
 interface AdminPageProps {
@@ -130,9 +155,57 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     summary: BackupSummary;
   } | null>(null);
 
+  /* ---------------- 계정 관리 ---------------- */
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accountNotice, setAccountNotice] = useState('');
+  const [accountError, setAccountError] = useState('');
+  const [newAccount, setNewAccount] = useState<{
+    username: string;
+    name: string;
+    role: AccountRole;
+    password: string;
+  }>({ username: '', name: '', role: 'manager', password: '' });
+  const [pwdTarget, setPwdTarget] = useState<Account | null>(null);
+  const [pwdValue, setPwdValue] = useState('');
+  const [accountBusy, setAccountBusy] = useState(false);
+
+  /* ---------------- 감사 로그 ---------------- */
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [auditTotal, setAuditTotal] = useState(0);
+  const [auditAction, setAuditAction] = useState<AuditAction | ''>('');
+  const [auditArea, setAuditArea] = useState('');
+  const [auditQuery, setAuditQuery] = useState('');
+  const [auditNotice, setAuditNotice] = useState('');
+
+  const isOwner = canManageAccounts();
+  const myRole = currentRole();
+  const mySession = getSession();
+
   useEffect(() => {
     loadData();
   }, []);
+
+  /* 계정 · 감사 로그는 해당 탭을 열 때 새로 읽습니다. */
+  useEffect(() => {
+    if (activeTab !== 'accounts') return;
+    setAccounts(getAccounts());
+    setAccountNotice('');
+    setAccountError('');
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab !== 'audit') return;
+    setAuditLogs(
+      filterAuditLogs({
+        action: auditAction || undefined,
+        area: auditArea || undefined,
+        query: auditQuery,
+        limit: 500,
+      }),
+    );
+    setAuditTotal(countAuditLogs());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, auditAction, auditArea, auditQuery]);
 
   const loadData = () => {
     setSuggestions(getSuggestions());
@@ -142,6 +215,136 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     setAccidentCases(getAccidentCases());
     setStaffIssues(collectIssues());
     setSiteSummaries(summarizeAllSites());
+    setAuditTotal(countAuditLogs());
+  };
+
+  /* ---------------- 계정 관리 ---------------- */
+  const clearAccountNotice = () => {
+    setAccountNotice('');
+    setAccountError('');
+  };
+
+  const handleCreateAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (accountBusy) return;
+    clearAccountNotice();
+    setAccountBusy(true);
+    try {
+      const error = await createAccount(newAccount);
+      if (error) {
+        setAccountError(error);
+        return;
+      }
+      setAccounts(getAccounts());
+      setAccountNotice(
+        `'${newAccount.name}(${newAccount.username.trim()})' 계정을 추가했습니다. 본인에게 아이디와 비밀번호를 전달하세요.`,
+      );
+      setNewAccount({ username: '', name: '', role: 'manager', password: '' });
+    } finally {
+      setAccountBusy(false);
+    }
+  };
+
+  const handleToggleDisabled = (account: Account) => {
+    clearAccountNotice();
+    const error = updateAccount(account.id, { disabled: !account.disabled });
+    if (error) {
+      setAccountError(error);
+      return;
+    }
+    setAccounts(getAccounts());
+    setAccountNotice(
+      `${account.name} 계정을 ${account.disabled ? '다시 사용' : '사용 중지'}했습니다.`,
+    );
+  };
+
+  const handleRoleChange = (account: Account, role: AccountRole) => {
+    clearAccountNotice();
+    const error = updateAccount(account.id, { role });
+    if (error) {
+      setAccountError(error);
+      return;
+    }
+    setAccounts(getAccounts());
+    setAccountNotice(`${account.name} 계정의 권한을 ${roleLabel(role)}(으)로 바꿨습니다.`);
+  };
+
+  const handleRenameAccount = (account: Account) => {
+    const name = window.prompt('성명을 입력하세요. (문서 작성자로 기록됩니다)', account.name);
+    if (name === null) return;
+    clearAccountNotice();
+    const error = updateAccount(account.id, { name });
+    if (error) {
+      setAccountError(error);
+      return;
+    }
+    setAccounts(getAccounts());
+    setAccountNotice(`${account.name} 계정의 성명을 '${name.trim()}' 로 바꿨습니다.`);
+  };
+
+  const handlePasswordSave = async () => {
+    if (!pwdTarget || accountBusy) return;
+    clearAccountNotice();
+    setAccountBusy(true);
+    try {
+      const error = await changePassword(pwdTarget.id, pwdValue);
+      if (error) {
+        setAccountError(error);
+        return;
+      }
+      setAccounts(getAccounts());
+      setAccountNotice(`${pwdTarget.name} 계정의 비밀번호를 바꿨습니다.`);
+      setPwdTarget(null);
+      setPwdValue('');
+    } finally {
+      setAccountBusy(false);
+    }
+  };
+
+  const handleDeleteAccount = (account: Account) => {
+    if (!window.confirm(`'${account.name}(${account.username})' 계정을 삭제할까요?\n이 계정으로 남긴 감사 기록은 그대로 보관됩니다.`)) {
+      return;
+    }
+    clearAccountNotice();
+    const error = deleteAccount(account.id);
+    if (error) {
+      setAccountError(error);
+      return;
+    }
+    setAccounts(getAccounts());
+    setAccountNotice(`${account.name} 계정을 삭제했습니다.`);
+  };
+
+  /* ---------------- 감사 로그 ---------------- */
+  const refreshAudit = () => {
+    setAuditLogs(
+      filterAuditLogs({
+        action: auditAction || undefined,
+        area: auditArea || undefined,
+        query: auditQuery,
+        limit: 500,
+      }),
+    );
+    setAuditTotal(countAuditLogs());
+  };
+
+  const handleAuditCsv = () => {
+    if (auditLogs.length === 0) return;
+    const name = downloadAuditCsv(auditLogs);
+    setAuditNotice(`${name} 파일을 저장했습니다. (${auditLogs.length}건)`);
+  };
+
+  const handleClearAudit = () => {
+    if (
+      !window.confirm(
+        '감사 로그를 모두 삭제할까요?\n\n증빙 목적의 기록이므로, 먼저 CSV로 내려받아 보관하시기 바랍니다. 삭제 후에는 되돌릴 수 없습니다.',
+      )
+    ) {
+      return;
+    }
+    clearAuditLogs();
+    refreshAudit();
+    setAuditNotice('감사 로그를 모두 삭제했습니다.');
   };
 
   /* ---------------- 전체 데이터 백업 / 복원 ---------------- */
@@ -755,6 +958,21 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
             onClick={() => setActiveTab('completed')}
           >
             준공 현장 ({completedSites.length})
+          </button>
+          <button
+            className={`tab ${activeTab === 'accounts' ? 'active' : ''}`}
+            onClick={() => setActiveTab('accounts')}
+          >
+            🔑 계정 관리 ({accounts.length || getAccounts().length})
+          </button>
+          <button
+            className={`tab ${activeTab === 'audit' ? 'active' : ''}`}
+            onClick={() => {
+              setActiveTab('audit');
+              setAuditNotice('');
+            }}
+          >
+            🧾 감사 로그 ({auditTotal})
           </button>
           <button
             className={`tab ${activeTab === 'backup' ? 'active' : ''}`}
@@ -1574,6 +1792,387 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
                   </div>
                 ))}
               </div>
+            )}
+          </div>
+        )}
+
+        {/* Accounts Tab */}
+        {activeTab === 'accounts' && (
+          <div className="content-section">
+            <div className="acct-head">
+              <div>
+                <h2 className="acct-title">🔑 관리자 계정</h2>
+                <p className="acct-desc">
+                  사람마다 계정을 따로 만들어야 <strong>누가 언제 어떤 문서를 작성했는지</strong> 기록에
+                  남습니다. 계정 관리·감사 로그 삭제는 최고관리자만 할 수 있습니다.
+                </p>
+              </div>
+              <div className="acct-my">
+                <span className="acct-my-label">내 계정</span>
+                <span className="acct-my-name">
+                  {mySession?.name || '-'}
+                  <em>({mySession?.username || '-'})</em>
+                </span>
+                <span className={`acct-role ${myRole === 'owner' ? 'is-owner' : ''}`}>
+                  {myRole ? roleLabel(myRole) : '-'}
+                </span>
+              </div>
+            </div>
+
+            {!isOwner && (
+              <div className="backup-notice is-error">
+                ⚠️ 계정 추가·권한 변경·삭제는 <strong>최고관리자</strong>만 할 수 있습니다. 조회만
+                가능합니다.
+              </div>
+            )}
+
+            {accountNotice && <div className="backup-notice is-ok">✅ {accountNotice}</div>}
+            {accountError && <div className="backup-notice is-error">⚠️ {accountError}</div>}
+
+            {/* 계정 목록 */}
+            <div className="acct-table-wrap">
+              <table className="acct-table">
+                <thead>
+                  <tr>
+                    <th>성명</th>
+                    <th>아이디</th>
+                    <th>권한</th>
+                    <th>최근 로그인</th>
+                    <th>상태</th>
+                    <th>관리</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {accounts.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="acct-empty">
+                        계정이 없습니다.
+                      </td>
+                    </tr>
+                  )}
+                  {accounts.map(account => {
+                    const isMe = account.id === mySession?.accountId;
+                    return (
+                      <tr key={account.id} className={account.disabled ? 'is-disabled' : ''}>
+                        <td>
+                          <span className="acct-name">{account.name || '(이름 없음)'}</span>
+                          {isMe && <span className="acct-me">나</span>}
+                          {account.mustChangePassword && (
+                            <span className="acct-warn">기본 비밀번호</span>
+                          )}
+                        </td>
+                        <td className="acct-id">{account.username}</td>
+                        <td>
+                          <span
+                            className={`acct-role ${account.role === 'owner' ? 'is-owner' : ''}`}
+                          >
+                            {roleLabel(account.role)}
+                          </span>
+                        </td>
+                        <td className="acct-time">
+                          {account.lastLoginAt ? formatAuditTime(account.lastLoginAt) : '없음'}
+                        </td>
+                        <td>
+                          {account.disabled ? (
+                            <span className="acct-state is-off">사용 중지</span>
+                          ) : (
+                            <span className="acct-state is-on">사용</span>
+                          )}
+                        </td>
+                        <td>
+                          <div className="acct-actions">
+                            <button
+                              type="button"
+                              className="acct-btn"
+                              disabled={!isOwner}
+                              onClick={() => {
+                                setPwdTarget(account);
+                                setPwdValue('');
+                                clearAccountNotice();
+                              }}
+                            >
+                              비밀번호
+                            </button>
+                            <button
+                              type="button"
+                              className="acct-btn"
+                              disabled={!isOwner}
+                              onClick={() => handleRenameAccount(account)}
+                            >
+                              성명 변경
+                            </button>
+                            <button
+                              type="button"
+                              className="acct-btn"
+                              disabled={!isOwner || isMe}
+                              onClick={() => handleRoleChange(account, account.role === 'owner' ? 'manager' : 'owner')}
+                            >
+                              {account.role === 'owner' ? '관리자로' : '최고관리자로'}
+                            </button>
+                            <button
+                              type="button"
+                              className="acct-btn"
+                              disabled={!isOwner || isMe}
+                              onClick={() => handleToggleDisabled(account)}
+                            >
+                              {account.disabled ? '사용 재개' : '사용 중지'}
+                            </button>
+                            <button
+                              type="button"
+                              className="acct-btn is-danger"
+                              disabled={!isOwner || isMe}
+                              onClick={() => handleDeleteAccount(account)}
+                            >
+                              삭제
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* 비밀번호 변경 */}
+            {pwdTarget && (
+              <section className="acct-card">
+                <h3>
+                  🔒 비밀번호 변경 — {pwdTarget.name}({pwdTarget.username})
+                </h3>
+                <div className="acct-pwd-row">
+                  <input
+                    type="password"
+                    className="acct-input"
+                    placeholder={`새 비밀번호 (${4}자 이상)`}
+                    value={pwdValue}
+                    onChange={e => setPwdValue(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handlePasswordSave}
+                    disabled={accountBusy || !pwdValue}
+                  >
+                    {accountBusy ? '저장 중…' : '저장'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      setPwdTarget(null);
+                      setPwdValue('');
+                    }}
+                  >
+                    취소
+                  </button>
+                </div>
+                <p className="acct-hint">
+                  본인이 직접 입력하지 않아도 됩니다. 새 비밀번호를 정해 본인에게 전달하고, 첫
+                  로그인 후 직접 바꾸도록 안내하세요.
+                </p>
+              </section>
+            )}
+
+            {/* 계정 추가 */}
+            <section className="acct-card">
+              <h3>➕ 계정 추가</h3>
+              <form className="acct-form" onSubmit={handleCreateAccount}>
+                <label className="acct-field">
+                  <span>성명</span>
+                  <input
+                    type="text"
+                    className="acct-input"
+                    placeholder="예: 홍길동 (문서 작성자로 기록됩니다)"
+                    value={newAccount.name}
+                    onChange={e => setNewAccount({ ...newAccount, name: e.target.value })}
+                    disabled={!isOwner}
+                    required
+                  />
+                </label>
+                <label className="acct-field">
+                  <span>아이디</span>
+                  <input
+                    type="text"
+                    className="acct-input"
+                    placeholder="영문·숫자·밑줄 4~20자"
+                    value={newAccount.username}
+                    onChange={e => setNewAccount({ ...newAccount, username: e.target.value })}
+                    disabled={!isOwner}
+                    autoComplete="off"
+                    required
+                  />
+                </label>
+                <label className="acct-field">
+                  <span>권한</span>
+                  <select
+                    className="acct-input"
+                    value={newAccount.role}
+                    onChange={e =>
+                      setNewAccount({ ...newAccount, role: e.target.value as AccountRole })
+                    }
+                    disabled={!isOwner}
+                  >
+                    <option value="manager">관리자 — 문서 작성·수정</option>
+                    <option value="owner">최고관리자 — 계정·감사 관리 포함</option>
+                  </select>
+                </label>
+                <label className="acct-field">
+                  <span>초기 비밀번호</span>
+                  <input
+                    type="text"
+                    className="acct-input"
+                    placeholder="4자 이상"
+                    value={newAccount.password}
+                    onChange={e => setNewAccount({ ...newAccount, password: e.target.value })}
+                    disabled={!isOwner}
+                    autoComplete="off"
+                    required
+                  />
+                </label>
+                <div className="acct-form-actions">
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={!isOwner || accountBusy}
+                  >
+                    {accountBusy ? '추가 중…' : '계정 추가'}
+                  </button>
+                </div>
+              </form>
+              <p className="acct-hint">
+                초기 비밀번호는 본인에게 직접 전달하세요. 화면에는 다시 표시되지 않습니다.
+              </p>
+            </section>
+          </div>
+        )}
+
+        {/* Audit Log Tab */}
+        {activeTab === 'audit' && (
+          <div className="content-section">
+            <div className="acct-head">
+              <div>
+                <h2 className="acct-title">🧾 감사 로그</h2>
+                <p className="acct-desc">
+                  누가 · 언제 · 어느 현장에서 무엇을 작성/수정/삭제했는지 기록입니다. 최근{' '}
+                  {auditTotal.toLocaleString()}건까지 보관하며, 증빙용으로 CSV 내려받기가 가능합니다.
+                </p>
+              </div>
+              <div className="audit-head-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleAuditCsv}
+                  disabled={auditLogs.length === 0}
+                >
+                  ⬇️ CSV 내려받기
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary audit-clear"
+                  onClick={handleClearAudit}
+                  disabled={!isOwner}
+                  title={isOwner ? '' : '최고관리자만 삭제할 수 있습니다.'}
+                >
+                  🗑️ 전체 삭제
+                </button>
+              </div>
+            </div>
+
+            {auditNotice && <div className="backup-notice is-ok">✅ {auditNotice}</div>}
+
+            <div className="audit-filter">
+              <label className="audit-field">
+                <span>행위</span>
+                <select
+                  className="acct-input"
+                  value={auditAction}
+                  onChange={e => setAuditAction(e.target.value as AuditAction | '')}
+                >
+                  <option value="">전체</option>
+                  <option value="login">로그인</option>
+                  <option value="logout">로그아웃</option>
+                  <option value="login-fail">로그인 실패</option>
+                  <option value="create">작성</option>
+                  <option value="update">수정</option>
+                  <option value="delete">삭제</option>
+                  <option value="export">내보내기</option>
+                  <option value="restore">복원</option>
+                  <option value="account">계정</option>
+                </select>
+              </label>
+              <label className="audit-field">
+                <span>영역</span>
+                <select
+                  className="acct-input"
+                  value={auditArea}
+                  onChange={e => setAuditArea(e.target.value)}
+                >
+                  <option value="">전체</option>
+                  {auditAreas().map(area => (
+                    <option key={area} value={area}>
+                      {area}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="audit-field is-wide">
+                <span>검색</span>
+                <input
+                  type="text"
+                  className="acct-input"
+                  placeholder="성명 · 아이디 · 현장 · 내용"
+                  value={auditQuery}
+                  onChange={e => setAuditQuery(e.target.value)}
+                />
+              </label>
+            </div>
+
+            <div className="audit-table-wrap">
+              <table className="audit-table">
+                <thead>
+                  <tr>
+                    <th>일시</th>
+                    <th>행위</th>
+                    <th>영역</th>
+                    <th>내용</th>
+                    <th>성명 (아이디)</th>
+                    <th>현장</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {auditLogs.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="acct-empty">
+                        기록이 없습니다.
+                      </td>
+                    </tr>
+                  )}
+                  {auditLogs.map(log => (
+                    <tr key={log.id}>
+                      <td className="audit-time">{formatAuditTime(log.at)}</td>
+                      <td>
+                        <span className={`audit-badge tone-${auditActionTone(log.action)}`}>
+                          {auditActionLabel(log.action)}
+                        </span>
+                      </td>
+                      <td className="audit-area">{log.area}</td>
+                      <td className="audit-summary">{log.summary}</td>
+                      <td className="audit-actor">
+                        {log.name || '-'}
+                        <em>({log.username || '비로그인'})</em>
+                      </td>
+                      <td className="audit-site">{log.siteName || '-'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {auditLogs.length >= 500 && (
+              <p className="acct-hint">
+                최근 500건만 표시합니다. 전체 기록은 CSV로 내려받아 확인하세요.
+              </p>
             )}
           </div>
         )}

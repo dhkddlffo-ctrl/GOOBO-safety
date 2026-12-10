@@ -6,6 +6,7 @@ import {
   PolicyPaper,
   PolicyDocKind,
 } from '../types';
+import { logAudit } from './auditStorage';
 
 /**
  * 현장별 현장소장 안전보건 경영방침 저장소
@@ -342,15 +343,31 @@ export const getSafetyPolicy = (siteId: number, siteName: string): SiteSafetyPol
 /** 경영방침 저장 */
 export const saveSafetyPolicy = (policy: SiteSafetyPolicy): void => {
   const map = readAll();
+  const isNew = !map[String(policy.siteId)];
   map[String(policy.siteId)] = { ...policy, updatedAt: new Date().toISOString() };
   persist(map);
+  logAudit({
+    action: isNew ? 'create' : 'update',
+    area: '경영방침',
+    summary: `${policy.siteName || `현장 ${policy.siteId}`} 경영방침 ${isNew ? '작성' : '수정'}`,
+    siteId: policy.siteId,
+    siteName: policy.siteName,
+  });
 };
 
 /** 경영방침 삭제 (회사 서식 기본값으로 되돌림) */
 export const deleteSafetyPolicy = (siteId: number): void => {
   const map = readAll();
+  const target = map[String(siteId)];
   delete map[String(siteId)];
   persist(map);
+  logAudit({
+    action: 'delete',
+    area: '경영방침',
+    summary: `${target?.siteName || `현장 ${siteId}`} 경영방침 삭제`,
+    siteId,
+    siteName: target?.siteName,
+  });
 };
 
 /* ------------------------------------------------------------------ */

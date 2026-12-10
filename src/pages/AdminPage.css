@@ -1519,3 +1519,406 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* ------------------------------------------------------------------ */
+/* 계정 관리                                                            */
+/* ------------------------------------------------------------------ */
+
+.acct-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+
+.acct-title {
+  margin: 0 0 0.375rem;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.acct-desc {
+  margin: 0;
+  max-width: 44rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.acct-my {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.acct-my-label {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.acct-my-name {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.acct-my-name em {
+  margin-left: 0.125rem;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.acct-role {
+  display: inline-block;
+  padding: 0.0625rem 0.4375rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #1e4d8c;
+  background: #e8f0fa;
+  border: 1px solid #bfd3ea;
+  border-radius: 0.3125rem;
+  white-space: nowrap;
+}
+
+.acct-role.is-owner {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #fcd34d;
+}
+
+.acct-table-wrap,
+.audit-table-wrap {
+  margin-bottom: 1.5rem;
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+}
+
+.acct-table,
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.acct-table th,
+.audit-table th {
+  padding: 0.625rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-align: left;
+  white-space: nowrap;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.acct-table td,
+.audit-table td {
+  padding: 0.625rem 0.75rem;
+  vertical-align: middle;
+  color: var(--text-primary);
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.acct-table tbody tr:last-child td,
+.audit-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.acct-table tbody tr.is-disabled {
+  background: #fef2f2;
+}
+
+.acct-table tbody tr.is-disabled .acct-name,
+.acct-table tbody tr.is-disabled .acct-id {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.acct-name {
+  font-weight: 700;
+}
+
+.acct-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  color: #334155;
+}
+
+.acct-time,
+.audit-time {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.acct-me,
+.acct-warn {
+  display: inline-block;
+  margin-left: 0.3125rem;
+  padding: 0.0625rem 0.3125rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  border-radius: 0.25rem;
+  vertical-align: middle;
+}
+
+.acct-me {
+  color: #1e40af;
+  background: #dbeafe;
+}
+
+.acct-warn {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.acct-state {
+  display: inline-block;
+  padding: 0.0625rem 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  border-radius: 0.3125rem;
+}
+
+.acct-state.is-on {
+  color: #065f46;
+  background: #d1fae5;
+}
+
+.acct-state.is-off {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.acct-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.acct-btn {
+  padding: 0.1875rem 0.4375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #1e4d8c;
+  background: #f2f7fd;
+  border: 1px solid #bfd3ea;
+  border-radius: 0.3125rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.acct-btn:hover:not(:disabled) {
+  background: #e3eefb;
+}
+
+.acct-btn.is-danger {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.acct-btn.is-danger:hover:not(:disabled) {
+  background: #fee2e2;
+}
+
+.acct-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.acct-empty {
+  padding: 2rem 0.75rem !important;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.acct-card {
+  padding: 1rem 1.125rem;
+  margin-bottom: 1rem;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+}
+
+.acct-card h3 {
+  margin: 0 0 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.acct-pwd-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.acct-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+}
+
+.acct-field,
+.audit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.acct-field > span,
+.audit-field > span {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.acct-input {
+  padding: 0.4375rem 0.625rem;
+  font-size: 0.8125rem;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 0.375rem;
+}
+
+.acct-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.acct-form-actions {
+  display: flex;
+  align-items: flex-end;
+}
+
+.acct-hint {
+  margin: 0.625rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* ------------------------------------------------------------------ */
+/* 감사 로그                                                            */
+/* ------------------------------------------------------------------ */
+
+.audit-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.audit-clear {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.audit-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  margin-bottom: 1rem;
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+}
+
+.audit-field.is-wide {
+  grid-column: span 2;
+}
+
+.audit-badge {
+  display: inline-block;
+  padding: 0.0625rem 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  border-radius: 0.3125rem;
+  white-space: nowrap;
+}
+
+.audit-badge.tone-create {
+  color: #065f46;
+  background: #d1fae5;
+}
+
+.audit-badge.tone-update {
+  color: #1e40af;
+  background: #dbeafe;
+}
+
+.audit-badge.tone-danger {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.audit-badge.tone-login {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.audit-badge.tone-etc {
+  color: #334155;
+  background: #e2e8f0;
+}
+
+.audit-area {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.audit-summary {
+  color: #334155;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.audit-actor {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.audit-actor em {
+  margin-left: 0.125rem;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.6875rem;
+  color: var(--text-secondary);
+}
+
+.audit-site {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .acct-head {
+    flex-direction: column;
+  }
+
+  .audit-field.is-wide {
+    grid-column: span 1;
+  }
+
+  .acct-my {
+    width: 100%;
+  }
+}

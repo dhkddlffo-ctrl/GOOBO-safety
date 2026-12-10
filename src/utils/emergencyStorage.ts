@@ -5,6 +5,7 @@ import {
   DesignatedHospital,
   EmergencyGroup,
 } from '../types';
+import { logAudit } from './auditStorage';
 
 /**
  * 현장별 비상연락망 게시판 저장소
@@ -186,15 +187,31 @@ export const getEmergencyPlan = (
 /** 비상연락망 저장 */
 export const saveEmergencyPlan = (plan: EmergencyPlan): void => {
   const map = readAll();
+  const isNew = !map[String(plan.siteId)];
   map[String(plan.siteId)] = { ...plan, updatedAt: new Date().toISOString() };
   persist(map);
+  logAudit({
+    action: isNew ? 'create' : 'update',
+    area: '비상연락망',
+    summary: `${plan.siteName || `현장 ${plan.siteId}`} 비상연락망 ${isNew ? '작성' : '수정'}`,
+    siteId: plan.siteId,
+    siteName: plan.siteName,
+  });
 };
 
 /** 비상연락망 삭제 (기본 서식으로 되돌림) */
 export const deleteEmergencyPlan = (siteId: number): void => {
   const map = readAll();
+  const target = map[String(siteId)];
   delete map[String(siteId)];
   persist(map);
+  logAudit({
+    action: 'delete',
+    area: '비상연락망',
+    summary: `${target?.siteName || `현장 ${siteId}`} 비상연락망 삭제`,
+    siteId,
+    siteName: target?.siteName,
+  });
 };
 
 /** 입력된 내용이 있는지 (게시판 출력 전 확인용) */

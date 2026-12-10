@@ -11,17 +11,26 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose, onLoginSuccess }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError('');
-
-    if (login(username, password)) {
-      onLoginSuccess();
-      onClose();
-    } else {
-      setError('아이디 또는 비밀번호가 올바르지 않습니다.');
-      setPassword('');
+    setBusy(true);
+    try {
+      const result = await login(username, password);
+      if (result.ok) {
+        onLoginSuccess();
+        onClose();
+      } else {
+        setError(result.error ?? '아이디 또는 비밀번호가 올바르지 않습니다.');
+        setPassword('');
+      }
+    } catch {
+      setError('로그인 처리 중 오류가 발생했습니다. 다시 시도해 주세요.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -65,8 +74,8 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose, onLoginSuccess }) => {
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               취소
             </button>
-            <button type="submit" className="btn btn-primary">
-              로그인
+            <button type="submit" className="btn btn-primary" disabled={busy}>
+              {busy ? '확인 중...' : '로그인'}
             </button>
           </div>
         </form>
