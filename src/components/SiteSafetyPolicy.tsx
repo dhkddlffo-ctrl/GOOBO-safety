@@ -1139,49 +1139,96 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
           점검주기표 칸에 그 달의 <strong>배점</strong>을 적습니다. 비워 두면 그 달은 미실시입니다.
         </p>
 
-        <div className="sp-table-scroll">
-          <table className="sp-table sp-table-edit sp-table-edit-plan">
-            <thead>
-              <tr>
-                <th className="sp-col-no">연번</th>
-                <th>세부추진계획</th>
-                <th className="sp-col-owner">관리담당</th>
-                <th className="sp-col-cycle">점검주기</th>
-                <th className="sp-col-weight">배점</th>
-                <th>세부평가기준</th>
-                <th>증빙서류</th>
-                {POLICY_MONTHS.map(month => (
-                  <th key={month} className="sp-th-month">
-                    {month.replace('월', '')}
-                  </th>
-                ))}
-                <th className="sp-col-note">비고</th>
-                <th className="sp-col-act">관리</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.planRows.map((row, index) => (
-                <tr key={row.id}>
-                  <td className="sp-td-num">{index + 1}</td>
-                  <td>
+        <div className="sp-plan-cards">
+          {d.planRows.length === 0 && (
+            <p className="sp-plan-empty">
+              등록된 세부추진계획이 없습니다. 아래 [추진계획 행 추가]로 추가하세요.
+            </p>
+          )}
+
+          {d.planRows.map((row, index) => (
+            <section key={row.id} className="sp-plan-card">
+              <header className="sp-plan-card-head">
+                <span className="sp-plan-card-no">{index + 1}</span>
+                <span className="sp-plan-card-title">세부추진계획 {index + 1}</span>
+                <div className="sp-row-actions">
+                  <button
+                    type="button"
+                    className="sp-row-btn sm"
+                    onClick={() => movePlanRow(index, -1)}
+                    disabled={index === 0}
+                    title="위로"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="sp-row-btn sm"
+                    onClick={() => movePlanRow(index, 1)}
+                    disabled={index === d.planRows.length - 1}
+                    title="아래로"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className="sp-row-btn sm danger"
+                    onClick={() => removePlanRow(index)}
+                    title="삭제"
+                  >
+                    ×
+                  </button>
+                </div>
+              </header>
+
+              <div className="sp-plan-card-body">
+                <div className="sp-plan-field">
+                  <label className="sp-plan-label">세부추진계획</label>
+                  <textarea
+                    className="sp-cell-area"
+                    rows={4}
+                    value={row.plan}
+                    onChange={e => updatePlanRow(index, { plan: e.target.value })}
+                    placeholder={'1. 추진계획\n· 세부내용'}
+                  />
+                </div>
+
+                <div className="sp-plan-pair">
+                  <div className="sp-plan-field">
+                    <label className="sp-plan-label">세부평가기준</label>
                     <textarea
                       className="sp-cell-area"
-                      rows={4}
-                      value={row.plan}
-                      onChange={e => updatePlanRow(index, { plan: e.target.value })}
-                      placeholder="1. 추진계획&#10;· 세부내용"
+                      rows={5}
+                      value={row.criteria}
+                      onChange={e => updatePlanRow(index, { criteria: e.target.value })}
+                      placeholder={'· 40점: 월 2회 실시\n· 30점: 월 1회만 실시'}
                     />
-                  </td>
-                  <td>
+                  </div>
+                  <div className="sp-plan-field">
+                    <label className="sp-plan-label">증빙서류</label>
+                    <textarea
+                      className="sp-cell-area"
+                      rows={5}
+                      value={row.evidence}
+                      onChange={e => updatePlanRow(index, { evidence: e.target.value })}
+                      placeholder="· 근로자 위험성평가 등록부"
+                    />
+                  </div>
+                </div>
+
+                <div className="sp-plan-meta">
+                  <div className="sp-plan-field">
+                    <label className="sp-plan-label">관리담당</label>
                     <input
                       className="sp-cell-input"
                       type="text"
                       value={row.owner}
                       onChange={e => updatePlanRow(index, { owner: e.target.value })}
-                      placeholder="관리담당"
+                      placeholder="예) 안전관리자"
                     />
-                  </td>
-                  <td>
+                  </div>
+                  <div className="sp-plan-field">
+                    <label className="sp-plan-label">점검주기</label>
                     <select
                       className="sp-cell-select"
                       value={row.cycle}
@@ -1193,8 +1240,9 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
                         </option>
                       ))}
                     </select>
-                  </td>
-                  <td>
+                  </div>
+                  <div className="sp-plan-field">
+                    <label className="sp-plan-label">배점</label>
                     <input
                       className="sp-cell-input sp-cell-num"
                       type="number"
@@ -1211,42 +1259,9 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
                       }}
                       placeholder="0"
                     />
-                  </td>
-                  <td>
-                    <textarea
-                      className="sp-cell-area"
-                      rows={4}
-                      value={row.criteria}
-                      onChange={e => updatePlanRow(index, { criteria: e.target.value })}
-                      placeholder="· 40점: …&#10;· 30점: …"
-                    />
-                  </td>
-                  <td>
-                    <textarea
-                      className="sp-cell-area"
-                      rows={4}
-                      value={row.evidence}
-                      onChange={e => updatePlanRow(index, { evidence: e.target.value })}
-                      placeholder="· 증빙서류"
-                    />
-                  </td>
-                  {row.months.map((point, monthIndex) => (
-                    <td key={monthIndex} className="sp-td-month">
-                      <input
-                        className="sp-cell-month"
-                        type="number"
-                        min={0}
-                        value={point || ''}
-                        onChange={e => {
-                          const next = [...row.months];
-                          next[monthIndex] = Number(e.target.value) || 0;
-                          updatePlanRow(index, { months: next });
-                        }}
-                        placeholder=""
-                      />
-                    </td>
-                  ))}
-                  <td>
+                  </div>
+                  <div className="sp-plan-field">
+                    <label className="sp-plan-label">비고</label>
                     <input
                       className="sp-cell-input"
                       type="text"
@@ -1254,41 +1269,39 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
                       onChange={e => updatePlanRow(index, { note: e.target.value })}
                       placeholder="비고"
                     />
-                  </td>
-                  <td>
-                    <div className="sp-row-actions">
-                      <button
-                        type="button"
-                        className="sp-row-btn sm"
-                        onClick={() => movePlanRow(index, -1)}
-                        disabled={index === 0}
-                        title="위로"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        className="sp-row-btn sm"
-                        onClick={() => movePlanRow(index, 1)}
-                        disabled={index === d.planRows.length - 1}
-                        title="아래로"
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        className="sp-row-btn sm danger"
-                        onClick={() => removePlanRow(index)}
-                        title="삭제"
-                      >
-                        ×
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                </div>
+
+                <div className="sp-plan-months">
+                  <div className="sp-plan-months-head">
+                    <span className="sp-plan-label">점검주기표 — 그 달의 배점 (빈칸 = 미실시)</span>
+                    <span className="sp-plan-months-sum">
+                      합계 {row.months.reduce((sum, point) => sum + point, 0)}점
+                    </span>
+                  </div>
+                  <div className="sp-plan-month-grid">
+                    {POLICY_MONTHS.map((month, monthIndex) => (
+                      <div key={month} className="sp-plan-month">
+                        <span className="sp-plan-month-name">{month.replace('월', '')}</span>
+                        <input
+                          className="sp-cell-month"
+                          type="number"
+                          min={0}
+                          aria-label={`${index + 1}번 계획 ${month} 배점`}
+                          value={row.months[monthIndex] || ''}
+                          onChange={e => {
+                            const next = [...row.months];
+                            next[monthIndex] = Number(e.target.value) || 0;
+                            updatePlanRow(index, { months: next });
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+          ))}
         </div>
 
         <button type="button" className="sp-add-plan" onClick={addPlanRow}>

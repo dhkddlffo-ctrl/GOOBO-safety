@@ -1364,12 +1364,151 @@
   min-width: 62rem;
 }
 
-.sp-table-edit-plan {
-  min-width: 78rem;
-}
-
 .sp-table-scores {
   min-width: 40rem;
+}
+
+/* ==================================================================== */
+/* 세부추진계획표 편집 — 카드형                                           */
+/* ==================================================================== */
+/* 19열 표로 편집하면 세부추진계획·세부평가기준·증빙서류 칸이 너무 좁아
+   글자가 한 글자씩 세로로 깨집니다. 그래서 편집 화면만 카드형으로
+   펼쳐서 세 칸을 가로 전체로 넓게 씁니다. (출력 서식은 그대로 표) */
+.sp-plan-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  margin-top: 0.75rem;
+}
+
+.sp-plan-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.sp-plan-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #fafbfc;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.sp-plan-card-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: #0c2a4d;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.sp-plan-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.sp-plan-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.sp-plan-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  min-width: 0;
+}
+
+.sp-plan-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #6b7280;
+  letter-spacing: -0.01em;
+}
+
+/* 세부평가기준 · 증빙서류 2단 */
+.sp-plan-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+/* 관리담당 · 점검주기 · 배점 · 비고 4단 */
+.sp-plan-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr 6rem 1fr;
+  gap: 0.75rem;
+}
+
+/* 점검주기표 12칸 */
+.sp-plan-months {
+  border-top: 1px dashed #e5e7eb;
+  padding-top: 0.625rem;
+}
+
+.sp-plan-months-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4375rem;
+}
+
+.sp-plan-months-sum {
+  flex: 0 0 auto;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #0c2a4d;
+}
+
+.sp-plan-month-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.sp-plan-month {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  min-width: 0;
+}
+
+.sp-plan-month-name {
+  text-align: center;
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+.sp-plan-empty {
+  margin: 0;
+  padding: 1.5rem 0.75rem;
+  border: 1px dashed #d1d5db;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: #6b7280;
+}
+
+/* 월별 취득점수 표 안의 입력칸은 조금 더 크게 */
+.sp-table-scores .sp-cell-month {
+  padding: 0.25rem 0.125rem;
+  font-size: 0.75rem;
 }
 
 /* ==================================================================== */
@@ -1542,6 +1681,24 @@
 
   .sp-plan-row-no {
     order: -2;
+  }
+
+  /* 세부추진계획표 카드형 편집 — 좁은 화면은 1단으로 */
+  .sp-plan-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .sp-plan-meta {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .sp-plan-month-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .sp-plan-card-body {
+    padding: 0.625rem;
+    gap: 0.625rem;
   }
 }
 
