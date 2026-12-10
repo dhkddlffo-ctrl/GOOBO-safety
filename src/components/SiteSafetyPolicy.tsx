@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   SiteSafetyPolicy as SafetyPolicyData,
   SiteSafetyPolicyPlanRow,
-  SiteSafetyPolicyEvalItem,
   SiteSafetyPolicyBoardPost,
   SiteSafetyPolicyDocSnapshot,
   PolicyDocKind,
@@ -16,18 +15,15 @@ import {
   koreanOrdinal,
   formatPolicyDate,
   createPlanRow,
-  createEvalItem,
-  sumEvalWeight,
-  sumEvalScore,
-  evalRate,
-  monthCheckCount,
-  checkedMonthCount,
   POLICY_MONTHS,
-  emptyMonths,
   planMonthTargets,
+  planMonthScores,
   planMonthRate,
-  sumPlanWeight,
   planYearRate,
+  sumPlanWeight,
+  rowEarnedScore,
+  rowTargetScore,
+  scoreRate,
 } from '../utils/safetyPolicyStorage';
 import {
   putFile,
@@ -101,8 +97,6 @@ const buildDocSnapshot = (data: SafetyPolicyData): SiteSafetyPolicyDocSnapshot =
   goal: data.goal,
   actionPlans: data.actionPlans,
   planRows: data.planRows,
-  planScores: data.planScores,
-  evalItems: data.evalItems,
   evalTerm: data.evalTerm,
   evalNote: data.evalNote,
   declaredAt: data.declaredAt,
@@ -327,16 +321,6 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
         note: row.note.trim(),
       }))
       .filter(row => row.plan || row.owner || row.criteria || row.evidence || row.note),
-    evalItems: data.evalItems
-      .map(item => ({
-        ...item,
-        item: item.item.trim(),
-        indicator: item.indicator.trim(),
-        method: item.method.trim(),
-        result: item.result.trim(),
-        note: item.note.trim(),
-      }))
-      .filter(item => item.item || item.indicator || item.method || item.result || item.weight),
     evalTerm: data.evalTerm.trim(),
     evalNote: data.evalNote.trim(),
     authorName: data.authorName.trim(),
@@ -483,64 +467,50 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
     });
   };
 
-  /* ---------------- 성과평가표 ---------------- */
-  const updateEvalItem = (index: number, patch: Partial<SiteSafetyPolicyEvalItem>) => {
+  /* ---------------- 성과평가표 (세부추진계획표와 같은 행) ---------------- */
+  /**
+   * 성과평가표는 세부추진계획표와 **같은 행(planRows)** 을 씁니다.
+   * 항목은 세부추진계획표에서 정하고, 성과평가표에서는 그 달에 실제로 받은
+   * 취득점수(row.scores)만 입력합니다. 그래서 두 문서의 항목이 어긋나지 않습니다.
+   */
+  const setRowScore = (rowIndex: number, monthIndex: number, value: number) => {
     setDraft(d => {
       if (!d) return d;
       return {
         ...d,
-        evalItems: d.evalItems.map((item, i) => (i === index ? { ...item, ...patch } : item)),
-      };
-    });
-  };
-
-  const addEvalItem = () => {
-    setDraft(d => (d ? { ...d, evalItems: [...d.evalItems, createEvalItem()] } : d));
-  };
-
-  const removeEvalItem = (index: number) => {
-    setDraft(d => {
-      if (!d) return d;
-      return { ...d, evalItems: d.evalItems.filter((_, i) => i !== index) };
-    });
-  };
-
-  const moveEvalItem = (index: number, direction: -1 | 1) => {
-    setDraft(d => {
-      if (!d) return d;
-      const target = index + direction;
-      if (target < 0 || target >= d.evalItems.length) return d;
-      const next = [...d.evalItems];
-      [next[index], next[target]] = [next[target], next[index]];
-      return { ...d, evalItems: next };
-    });
-  };
-
-  /** 월별 실적 체크 토글 */
-  const toggleEvalMonth = (index: number, monthIndex: number) => {
-    setDraft(d => {
-      if (!d) return d;
-      return {
-        ...d,
-        evalItems: d.evalItems.map((item, i) => {
-          if (i !== index) return item;
-          const months = Array.from({ length: 12 }, (_, m) =>
-            m === monthIndex ? !item.months[m] : item.months[m] === true,
-          );
-          return { ...item, months };
+        planRows: d.planRows.map((row, i) => {
+          if (i !== rowIndex) return row;
+          const next = [...row.scores];
+          next[monthIndex] = value;
+          return { ...row, scores: next };
         }),
       };
     });
   };
 
-  /** 한 항목의 실적을 12개월 전체 선택/해제 */
-  const toggleAllMonths = (index: number, checked: boolean) => {
+  /** 그 달 목표점수를 그대로 취득점수로 채웁니다 (목표 달성). */
+  const fillRowTargets = (rowIndex: number) => {
     setDraft(d => {
       if (!d) return d;
       return {
         ...d,
-        evalItems: d.evalItems.map((item, i) =>
-          i === index ? { ...item, months: emptyMonths().map(() => checked) } : item,
+        planRows: d.planRows.map((row, i) =>
+          i === rowIndex
+            ? { ...row, scores: row.months.map(target => (target > 0 ? target : 0)) }
+            : row,
+        ),
+      };
+    });
+  };
+
+  /** 실적 점수 비우기 */
+  const clearRowScores = (rowIndex: number) => {
+    setDraft(d => {
+      if (!d) return d;
+      return {
+        ...d,
+        planRows: d.planRows.map((row, i) =>
+          i === rowIndex ? { ...row, scores: new Array(12).fill(0) } : row,
         ),
       };
     });
@@ -792,7 +762,8 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
   const planSheet = (data: SafetyPolicyData, seal: string, variant?: 'post') => {
     const rows = data.planRows;
     const targets = planMonthTargets(rows);
-    const scores = data.planScores;
+    /* 취득점수는 성과평가표와 같은 행에 입력된 월별 실적을 그대로 씁니다. */
+    const scores = planMonthScores(rows);
     const year = data.declaredAt ? data.declaredAt.slice(0, 4) : '';
     /** 여러 줄 입력 → 줄 단위 */
     const lines = (text: string) => text.split('\n').filter(line => line.trim());
@@ -956,44 +927,61 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
     );
   };
 
-  /* ---------------- 서식 3 : 성과평가표 (월별 실적 1~12월) ---------------- */
+  /* ---------------- 서식 3 : 성과평가표 ---------------- */
+  /**
+   * 성과평가표 — 세부추진계획표와 **같은 항목·같은 열(19열)** 로 만듭니다.
+   * 항목(세부추진계획·관리담당·점검주기·배점·세부평가기준·증빙서류)은 두 문서가
+   * 같은 행을 공유하므로 그대로 나오고, 월별 칸에는 그 달의 **취득점수**가 들어갑니다.
+   * 표 아래에는 목표점수(만점) · 취득 점수(실적) · 환산 점수(100점 기준)를 놓습니다.
+   */
   const evalSheet = (data: SafetyPolicyData, seal: string, variant?: 'post') => {
-    const items = data.evalItems;
-    return (
-      <div className={`${sheetClass('eval', variant)} sp-sheet-table`}>
-        <div className="sp-title-box">
-          <h1 className="sp-title sp-title--long">{docTitle(data, 'eval')}</h1>
-        </div>
+    const rows = data.planRows;
+    const targets = planMonthTargets(rows);
+    const scores = planMonthScores(rows);
+    const yearTarget = targets.reduce((sum, value) => sum + value, 0);
+    const yearScore = scores.reduce((sum, value) => sum + value, 0);
+    const year = data.declaredAt ? data.declaredAt.slice(0, 4) : '';
+    const period = data.evalTerm || (data.declaredAt ? data.declaredAt.replace(/-/g, '.') : '-');
+    /** 여러 줄 입력 → 줄 단위 */
+    const lines = (text: string) => text.split('\n').filter(line => line.trim());
 
-        <div className="sp-body-box sp-body-table">
-          <div className="sp-meta">
-            <span>현장명 : {data.siteName}</span>
-            <span>평가기간 : {data.evalTerm || '-'}</span>
+    return (
+      <div className={`${sheetClass('eval', variant)} sp-sheet-table sp-sheet-plan`}>
+        <h1 className="sp-plan-title">
+          ( {year || '　　'} ) 년도 현장소장 안전보건 목표 성과평가
+        </h1>
+
+        <div className="sp-plan-frame">
+          <div className="sp-plan-head">
+            <span className="sp-plan-head-left">현장명 : {data.siteName}</span>
+            <span className="sp-plan-head-right">평가기간 {period}</span>
           </div>
 
+          <div className="sp-plan-goal">안전보건목표 : {data.goal || '-'}</div>
+
           <div className="sp-table-scroll">
-            <table className="sp-table sp-table-eval">
+            <table className="sp-table sp-table-plan">
               <colgroup>
-                <col style={{ width: '4%' }} />
-                <col style={{ width: '15%' }} />
-                <col style={{ width: '17%' }} />
-                <col style={{ width: '15%' }} />
-                <col style={{ width: '5%' }} />
+                <col style={{ width: '19%' }} />
+                <col style={{ width: '6.5%' }} />
+                <col style={{ width: '5.5%' }} />
+                <col style={{ width: '3.5%' }} />
+                <col style={{ width: '17.5%' }} />
+                <col style={{ width: '13%' }} />
                 {POLICY_MONTHS.map((_, index) => (
-                  <col key={index} style={{ width: '2.166%' }} />
+                  <col key={index} style={{ width: '2.4%' }} />
                 ))}
-                <col style={{ width: '8%' }} />
-                <col style={{ width: '10%' }} />
+                <col style={{ width: '6.2%' }} />
               </colgroup>
               <thead>
                 <tr>
-                  <th rowSpan={2}>연번</th>
-                  <th rowSpan={2}>평가항목</th>
-                  <th rowSpan={2}>성과지표</th>
-                  <th rowSpan={2}>측정방법</th>
+                  <th rowSpan={2}>세부추진계획</th>
+                  <th rowSpan={2}>관리담당</th>
+                  <th rowSpan={2}>점검주기</th>
                   <th rowSpan={2}>배점</th>
-                  <th colSpan={12}>월별 실적 (1 ~ 12월)</th>
-                  <th rowSpan={2}>획득점수</th>
+                  <th rowSpan={2}>세부평가기준</th>
+                  <th rowSpan={2}>증빙서류</th>
+                  <th colSpan={12}>월별 취득점수 (1 ~ 12월)</th>
                   <th rowSpan={2}>비고</th>
                 </tr>
                 <tr>
@@ -1005,44 +993,89 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
                 </tr>
               </thead>
               <tbody>
-                {items.length === 0 ? (
+                {rows.length === 0 ? (
                   <tr>
                     <td className="sp-td-center" colSpan={19}>
-                      등록된 평가항목이 없습니다.
+                      등록된 세부추진계획이 없습니다. 세부추진계획표에서 항목을 먼저 등록해주세요.
                     </td>
                   </tr>
                 ) : (
-                  items.map((item, index) => (
-                    <tr key={item.id}>
-                      <td className="sp-td-num">{index + 1}</td>
-                      <td>{item.item}</td>
-                      <td>{item.indicator}</td>
-                      <td>{item.method}</td>
-                      <td className="sp-td-center">{item.weight}</td>
-                      {item.months.map((checked, monthIndex) => (
-                        <td key={monthIndex} className={`sp-td-month${checked ? ' is-on' : ''}`}>
-                          {checked ? '○' : ''}
-                        </td>
-                      ))}
-                      <td className="sp-td-center">{item.score}</td>
-                      <td className="sp-td-center">{item.note}</td>
+                  rows.map(row => (
+                    <tr key={row.id}>
+                      <td className="sp-td-plan">
+                        {lines(row.plan).map((line, i) => (
+                          <span key={i} className="sp-plan-line">
+                            {line}
+                          </span>
+                        ))}
+                      </td>
+                      <td className="sp-td-center">{row.owner}</td>
+                      <td className="sp-td-center">{row.cycle}</td>
+                      <td className="sp-td-center">{row.weight || ''}</td>
+                      <td className="sp-td-plan">
+                        {lines(row.criteria).map((line, i) => (
+                          <span key={i} className="sp-plan-line">
+                            {line}
+                          </span>
+                        ))}
+                      </td>
+                      <td className="sp-td-plan">
+                        {lines(row.evidence).map((line, i) => (
+                          <span key={i} className="sp-plan-line">
+                            {line}
+                          </span>
+                        ))}
+                      </td>
+                      {row.scores.map((score, index) => {
+                        const target = row.months[index] ?? 0;
+                        const missed = target > 0 && score < target;
+                        return (
+                          <td
+                            key={index}
+                            className={`sp-td-month${missed ? ' is-short' : ''}`}
+                          >
+                            {score ? score : ''}
+                          </td>
+                        );
+                      })}
+                      <td className="sp-td-center">{row.note}</td>
                     </tr>
                   ))
                 )}
               </tbody>
               <tfoot>
                 <tr>
-                  <td className="sp-td-center" colSpan={4}>
-                    합 계 (달성률 {evalRate(items)}%)
+                  <td className="sp-td-center" colSpan={6}>
+                    목표점수(만점)
                   </td>
-                  <td className="sp-td-center">{sumEvalWeight(items)}</td>
-                  {POLICY_MONTHS.map((month, monthIndex) => (
-                    <td key={month} className="sp-td-month">
-                      {monthCheckCount(items, monthIndex)}
+                  {targets.map((target, index) => (
+                    <td key={index} className="sp-td-month">
+                      {target || ''}
                     </td>
                   ))}
-                  <td className="sp-td-center">{sumEvalScore(items)}</td>
-                  <td className="sp-td-center">{evalRate(items)}%</td>
+                  <td className="sp-td-month">{yearTarget || ''}</td>
+                </tr>
+                <tr>
+                  <td className="sp-td-center" colSpan={6}>
+                    취득 점수(실적)
+                  </td>
+                  {scores.map((score, index) => (
+                    <td key={index} className="sp-td-month">
+                      {score || ''}
+                    </td>
+                  ))}
+                  <td className="sp-td-month">{yearScore || ''}</td>
+                </tr>
+                <tr>
+                  <td className="sp-td-center" colSpan={6}>
+                    환산 점수(100점 기준) 당월 취득점수 / 당월 목표점수 × 100
+                  </td>
+                  {targets.map((target, index) => (
+                    <td key={index} className="sp-td-month">
+                      {target > 0 ? scoreRate(target, scores[index] ?? 0) : ''}
+                    </td>
+                  ))}
+                  <td className="sp-td-month">{planYearRate(rows, scores)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -1051,8 +1084,21 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
           <div className="sp-eval-note">
             <p className="sp-line">- 종합의견 : {data.evalNote || '　'}</p>
           </div>
+        </div>
 
-          {signBlock(data, seal)}
+        {/* 현장소장 서명란 (세부추진계획표와 같은 서식) */}
+        <div className="sp-plan-sign">
+          <div className="sp-plan-sign-row">
+            <span className="sp-plan-sign-label">{data.signerTitle || '현장소장'}</span>
+            <span className="sp-plan-sign-cell">
+              <span className="sp-plan-sign-name">{data.signerName || ''}</span>
+              {seal ? (
+                <img className="sp-plan-sign-seal" src={seal} alt="도장" />
+              ) : (
+                <span className="sp-plan-sign-mark">(인)</span>
+              )}
+            </span>
+          </div>
         </div>
 
         <div className="sp-foot">{data.siteName}</div>
@@ -1233,6 +1279,7 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
   /* ---------------- 편집 : 세부추진계획표 ---------------- */
   const planEditor = (d: SafetyPolicyData) => {
     const targets = planMonthTargets(d.planRows);
+    const scores = planMonthScores(d.planRows);
     return (
       <>
         <div className="sp-field-row sp-field-row-2">
@@ -1424,10 +1471,11 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
           ＋ 추진계획 행 추가
         </button>
 
-        <h3 className="sp-eval-sub">월별 취득 점수(실적)</h3>
+        <h3 className="sp-eval-sub">월별 목표 · 취득 · 환산 점수</h3>
         <p className="sp-hint">
-          그 달에 실제로 받은 점수를 적습니다. 환산점수는 취득점수 ÷ 목표점수 × 100 으로 자동
-          계산됩니다. (연간 환산 {planYearRate(d.planRows, d.planScores)}%)
+          목표점수는 위 점검주기표의 배점을 그 달별로 더한 값입니다. 실제 취득점수는{' '}
+          <strong>성과평가표</strong> 탭에서 항목별로 입력하며, 입력한 점수가 여기에도 그대로
+          반영됩니다. (연간 환산 {planYearRate(d.planRows, planMonthScores(d.planRows))}%)
         </p>
         <div className="sp-table-scroll">
           <table className="sp-table sp-table-edit sp-table-scores">
@@ -1450,19 +1498,9 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
               </tr>
               <tr>
                 <td className="sp-td-label">취득점수</td>
-                {d.planScores.map((score, index) => (
+                {scores.map((score, index) => (
                   <td key={index} className="sp-td-month">
-                    <input
-                      className="sp-cell-month"
-                      type="number"
-                      min={0}
-                      value={score || ''}
-                      onChange={e => {
-                        const next = [...d.planScores];
-                        next[index] = Number(e.target.value) || 0;
-                        setField('planScores', next);
-                      }}
-                    />
+                    {score || ''}
                   </td>
                 ))}
               </tr>
@@ -1470,7 +1508,7 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
                 <td className="sp-td-label">환산점수</td>
                 {targets.map((target, index) => (
                   <td key={index} className="sp-td-month">
-                    {target > 0 ? planMonthRate(target, d.planScores[index] ?? 0) : ''}
+                    {target > 0 ? planMonthRate(target, scores[index] ?? 0) : ''}
                   </td>
                 ))}
               </tr>
@@ -1484,212 +1522,182 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
   };
 
   /* ---------------- 편집 : 성과평가표 ---------------- */
-  const evalEditor = (d: SafetyPolicyData) => (
-    <>
-      <div className="sp-field-row sp-field-row-2">
-        <div className="sp-field">
-          <label>평가기간</label>
-          <input
-            type="text"
-            value={d.evalTerm}
-            onChange={e => setField('evalTerm', e.target.value)}
-            placeholder="예) 2026년 (2026.01.01 ~ 2026.12.31)"
-          />
-        </div>
-        <div className="sp-field">
-          <label>월별 실적 입력 안내</label>
-          <p className="sp-hint sp-hint-box">
-            항목별로 실시한 달을 체크하세요. 체크한 달 수가 서식의 ○ 표시와 하단 월별 집계에 그대로
-            반영됩니다.
-          </p>
-        </div>
-      </div>
+  /**
+   * 성과평가표 편집 — 세부추진계획표와 **같은 항목**을 그대로 보여주고,
+   * 항목별로 1~12월 취득점수만 입력합니다.
+   * (항목을 여기서 고치면 세부추진계획표도 함께 바뀌므로, 항목은 계획표에서 고칩니다.)
+   */
+  const evalEditor = (d: SafetyPolicyData) => {
+    const targets = planMonthTargets(d.planRows);
+    const scores = planMonthScores(d.planRows);
+    const yearRate = planYearRate(d.planRows, scores);
 
-      <div className="sp-table-scroll">
-        <table className="sp-table sp-table-edit sp-table-eval-edit">
-          <thead>
-            <tr>
-              <th className="sp-col-no">연번</th>
-              <th>평가항목</th>
-              <th>성과지표</th>
-              <th>측정방법</th>
-              <th className="sp-col-weight">배점</th>
-              <th className="sp-col-months">월별 실적 (1 ~ 12월)</th>
-              <th className="sp-col-weight">
-                획득
-                <br />
-                점수
-              </th>
-              <th className="sp-col-note">비고</th>
-              <th className="sp-col-act">관리</th>
-            </tr>
-          </thead>
-          <tbody>
-            {d.evalItems.map((item, index) => (
-              <tr key={item.id}>
-                <td className="sp-td-num">{index + 1}</td>
-                <td>
-                  <input
-                    className="sp-cell-input"
-                    type="text"
-                    value={item.item}
-                    onChange={e => updateEvalItem(index, { item: e.target.value })}
-                    placeholder="평가항목"
-                  />
-                </td>
-                <td>
-                  <input
-                    className="sp-cell-input"
-                    type="text"
-                    value={item.indicator}
-                    onChange={e => updateEvalItem(index, { indicator: e.target.value })}
-                    placeholder="성과지표"
-                  />
-                </td>
-                <td>
-                  <input
-                    className="sp-cell-input"
-                    type="text"
-                    value={item.method}
-                    onChange={e => updateEvalItem(index, { method: e.target.value })}
-                    placeholder="측정방법"
-                  />
-                </td>
-                <td>
-                  <input
-                    className="sp-cell-num"
-                    type="number"
-                    min={0}
-                    value={item.weight}
-                    onChange={e => updateEvalItem(index, { weight: Number(e.target.value) || 0 })}
-                  />
-                </td>
-                <td>
-                  <div className="sp-months">
-                    {item.months.map((checked, monthIndex) => (
-                      <label
-                        key={monthIndex}
-                        className={`sp-month-chip${checked ? ' is-on' : ''}`}
-                        title={`${POLICY_MONTHS[monthIndex]} 실시`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleEvalMonth(index, monthIndex)}
-                        />
-                        <span>{monthIndex + 1}</span>
-                      </label>
-                    ))}
-                  </div>
-                  <div className="sp-months-foot">
-                    <span className="sp-months-count">{checkedMonthCount(item)}/12 개월</span>
-                    <button
-                      type="button"
-                      className="sp-months-all"
-                      onClick={() => toggleAllMonths(index, true)}
-                    >
-                      전체 선택
-                    </button>
-                    <button
-                      type="button"
-                      className="sp-months-all"
-                      onClick={() => toggleAllMonths(index, false)}
-                    >
-                      해제
-                    </button>
-                  </div>
-                </td>
-                <td>
-                  <input
-                    className="sp-cell-num"
-                    type="number"
-                    min={0}
-                    value={item.score}
-                    onChange={e => updateEvalItem(index, { score: Number(e.target.value) || 0 })}
-                  />
-                </td>
-                <td>
-                  <input
-                    className="sp-cell-input"
-                    type="text"
-                    value={item.note}
-                    onChange={e => updateEvalItem(index, { note: e.target.value })}
-                    placeholder="비고"
-                  />
-                </td>
-                <td>
+    return (
+      <>
+        <div className="sp-field-row sp-field-row-2">
+          <div className="sp-field">
+            <label>평가기간</label>
+            <input
+              type="text"
+              value={d.evalTerm}
+              onChange={e => setField('evalTerm', e.target.value)}
+              placeholder="예) 2026년 (2026.01.01 ~ 2026.12.31)"
+            />
+          </div>
+          <div className="sp-field">
+            <label>입력 안내</label>
+            <p className="sp-hint sp-hint-box">
+              항목은 세부추진계획표와 같습니다. 월별 칸에 그 달에 실제로 받은{' '}
+              <strong>취득점수</strong>를 적으면 목표 · 취득 · 환산 점수가 자동 계산됩니다.
+              (연간 환산 {yearRate}%)
+            </p>
+          </div>
+        </div>
+
+        <div className="sp-plan-cards">
+          {d.planRows.length === 0 && (
+            <p className="sp-plan-empty">
+              등록된 세부추진계획이 없습니다. [세부추진계획표] 탭에서 항목을 먼저 등록하세요.
+            </p>
+          )}
+
+          {d.planRows.map((row, index) => {
+            const target = rowTargetScore(row);
+            const earned = rowEarnedScore(row);
+            return (
+              <section key={row.id} className="sp-plan-card">
+                <header className="sp-plan-card-head">
+                  <span className="sp-plan-card-no">{index + 1}</span>
+                  <span className="sp-plan-card-title">
+                    {row.plan.split('\n')[0] || `세부추진계획 ${index + 1}`}
+                  </span>
                   <div className="sp-row-actions">
                     <button
                       type="button"
                       className="sp-row-btn sm"
-                      onClick={() => moveEvalItem(index, -1)}
-                      disabled={index === 0}
-                      title="위로"
+                      onClick={() => fillRowTargets(index)}
+                      title="목표점수 그대로 채우기"
                     >
-                      ↑
+                      만점
                     </button>
                     <button
                       type="button"
                       className="sp-row-btn sm"
-                      onClick={() => moveEvalItem(index, 1)}
-                      disabled={index === d.evalItems.length - 1}
-                      title="아래로"
+                      onClick={() => clearRowScores(index)}
+                      title="실적 점수 비우기"
                     >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      className="sp-row-btn sm danger"
-                      onClick={() => removeEvalItem(index)}
-                      title="삭제"
-                    >
-                      ×
+                      비우기
                     </button>
                   </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td className="sp-td-center" colSpan={4}>
-                합 계
-              </td>
-              <td className="sp-td-center">{sumEvalWeight(d.evalItems)}</td>
-              <td>
-                <div className="sp-months sp-months-total">
-                  {POLICY_MONTHS.map((month, monthIndex) => (
-                    <span key={month} className="sp-month-total">
-                      {monthCheckCount(d.evalItems, monthIndex)}
+                </header>
+
+                <div className="sp-plan-card-body">
+                  <div className="sp-eval-row-meta">
+                    <span>
+                      <b>관리담당</b> {row.owner || '-'}
                     </span>
-                  ))}
+                    <span>
+                      <b>점검주기</b> {row.cycle || '-'}
+                    </span>
+                    <span>
+                      <b>배점</b> {row.weight || 0}
+                    </span>
+                    <span>
+                      <b>목표</b> {target}점 · <b>취득</b> {earned}점 ·{' '}
+                      <b>환산</b> {target > 0 ? scoreRate(target, earned) : '-'}%
+                    </span>
+                  </div>
+
+                  <div className="sp-plan-months">
+                    <div className="sp-plan-months-head">
+                      <span className="sp-plan-label">
+                        월별 취득점수 — 목표점수(배점) 대비 실적
+                      </span>
+                      <span className="sp-plan-months-sum">
+                        합계 {earned} / {target}점
+                      </span>
+                    </div>
+                    <div className="sp-plan-month-grid">
+                      {POLICY_MONTHS.map((month, monthIndex) => {
+                        const goal = row.months[monthIndex] ?? 0;
+                        return (
+                          <div key={month} className="sp-plan-month">
+                            <span className="sp-plan-month-name">{goal ? goal : month.replace('월', '')}</span>
+                            <input
+                              className="sp-cell-month"
+                              type="number"
+                              min={0}
+                              aria-label={`${index + 1}번 항목 ${month} 취득점수`}
+                              value={row.scores[monthIndex] || ''}
+                              onChange={e =>
+                                setRowScore(index, monthIndex, Number(e.target.value) || 0)
+                              }
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              </td>
-              <td className="sp-td-center">{sumEvalScore(d.evalItems)}</td>
-              <td className="sp-td-center">{evalRate(d.evalItems)}%</td>
-              <td className="sp-td-center">-</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+              </section>
+            );
+          })}
+        </div>
 
-      <button type="button" className="sp-add-plan" onClick={addEvalItem}>
-        ＋ 평가항목 행 추가
-      </button>
+        <h3 className="sp-eval-sub">월별 목표 · 취득 · 환산 점수</h3>
+        <div className="sp-table-scroll">
+          <table className="sp-table sp-table-edit sp-table-scores">
+            <thead>
+              <tr>
+                <th>구분</th>
+                {POLICY_MONTHS.map(month => (
+                  <th key={month}>{month.replace('월', '')}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="sp-td-label">목표점수</td>
+                {targets.map((value, index) => (
+                  <td key={index} className="sp-td-month">
+                    {value || ''}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="sp-td-label">취득점수</td>
+                {scores.map((value, index) => (
+                  <td key={index} className="sp-td-month">
+                    {value || ''}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="sp-td-label">환산점수</td>
+                {targets.map((value, index) => (
+                  <td key={index} className="sp-td-month">
+                    {value > 0 ? planMonthRate(value, scores[index] ?? 0) : ''}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-      <div className="sp-field sp-field-note">
-        <label>종합의견</label>
-        <textarea
-          rows={3}
-          value={d.evalNote}
-          onChange={e => setField('evalNote', e.target.value)}
-          placeholder="예) 전 항목 목표를 달성하였으며, 개인안전장구 착용률 향상을 위해 지속 지도 예정"
-        />
-      </div>
+        <div className="sp-field sp-field-note">
+          <label>종합의견</label>
+          <textarea
+            rows={3}
+            value={d.evalNote}
+            onChange={e => setField('evalNote', e.target.value)}
+            placeholder="예) 전 항목 목표를 달성하였으며, 개인안전장구 착용률 향상을 위해 지속 지도 예정"
+          />
+        </div>
 
-      {signEditor(d)}
-    </>
-  );
+        {signEditor(d)}
+      </>
+    );
+  };
 
   const editor = (d: SafetyPolicyData) => {
     if (docKind === 'plan') return planEditor(d);

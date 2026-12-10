@@ -680,6 +680,20 @@
   color: #0c2a4d;
 }
 
+/* 성과평가표 — 목표점수에 못 미친 달은 붉게 표시 (인쇄에서는 흑백으로) */
+.sp-td-month.is-short {
+  color: #b91c1c;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media print {
+  .sp-td-month.is-short {
+    color: #000;
+    text-decoration: none;
+  }
+}
+
 /* 편집용 월 체크 칩 */
 .sp-col-months {
   width: 13.5rem;
@@ -1507,6 +1521,32 @@
   flex-direction: column;
   gap: 0.1875rem;
   min-width: 0;
+}
+
+/* 성과평가표 카드 — 항목 요약 (관리담당 · 점검주기 · 배점 · 목표/취득/환산) */
+.sp-eval-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.875rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 0.75rem;
+  color: #374151;
+}
+
+.sp-eval-row-meta b {
+  margin-right: 0.1875rem;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+/* 성과평가표 서식 — 표 아래 종합의견 (세부추진계획표 틀 안) */
+.sp-sheet-plan .sp-eval-note {
+  margin: 0;
+  padding: 1.2mm 1.6mm;
+  border-top: 1px solid #000;
 }
 
 .sp-plan-month-name {

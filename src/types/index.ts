@@ -1133,27 +1133,14 @@ export interface SiteSafetyPolicyPlanRow {
    * 0 이면 그 달은 미실시(빈칸), 값이 있으면 그 달 목표점수에 더해집니다.
    */
   months: number[];
-  /** 비고 */
-  note: string;
-}
-
-/** 성과평가표 한 행 — 평가항목별 지표·측정방법·배점·월별실적·획득점수 */
-export interface SiteSafetyPolicyEvalItem {
-  id: string;
-  /** 평가항목 */
-  item: string;
-  /** 성과지표 (목표) */
-  indicator: string;
-  /** 측정방법 */
-  method: string;
-  /** 배점 */
-  weight: number;
-  /** 실적 메모 */
-  result: string;
-  /** 월별 실적 체크 (1월 ~ 12월, 길이 12) */
-  months: boolean[];
-  /** 획득점수 */
-  score: number;
+  /**
+   * 월별 취득점수(실적) — 12칸(1~12월).
+   *
+   * 목표점수(months)는 세부추진계획표에서 정하고, 실제로 받은 점수는
+   * 성과평가표에서 같은 항목·같은 칸에 입력합니다. 두 문서가 같은 행을
+   * 공유하므로 항목이 어긋날 수 없습니다.
+   */
+  scores: number[];
   /** 비고 */
   note: string;
 }
@@ -1170,10 +1157,6 @@ export interface SiteSafetyPolicyDocSnapshot {
   actionPlans: string[];
   /** 세부추진계획표 */
   planRows: SiteSafetyPolicyPlanRow[];
-  /** 세부추진계획표 월별 취득점수 (12칸) */
-  planScores: number[];
-  /** 성과평가표 */
-  evalItems: SiteSafetyPolicyEvalItem[];
   /** 성과평가 기간 */
   evalTerm: string;
   /** 성과평가 종합의견 */
@@ -1233,15 +1216,8 @@ export interface SiteSafetyPolicy {
   goal: string;
   /** 세부추진계획 — 화면에서는 첫째·둘째·셋째 … 로 번호를 붙입니다 */
   actionPlans: string[];
-  /** 세부추진계획표 (관리담당·점검주기 포함) */
+  /** 세부추진계획표 (관리담당·점검주기 포함) — 성과평가표가 같은 행을 사용합니다 */
   planRows: SiteSafetyPolicyPlanRow[];
-  /**
-   * 세부추진계획표 — 월별 취득점수(실적) 12칸.
-   * 목표점수는 planRows 의 월별 배점 합계로 자동 계산합니다.
-   */
-  planScores: number[];
-  /** 성과평가표 */
-  evalItems: SiteSafetyPolicyEvalItem[];
   /** 성과평가 기간 (예: 2026년 상반기) */
   evalTerm: string;
   /** 성과평가 종합 의견 */

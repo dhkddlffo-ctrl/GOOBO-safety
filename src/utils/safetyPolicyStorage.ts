@@ -1,7 +1,6 @@
 import {
   SiteSafetyPolicy,
   SiteSafetyPolicyPlanRow,
-  SiteSafetyPolicyEvalItem,
   SiteSafetyPolicyBoardPost,
   SiteSafetyPolicyDocSnapshot,
   PolicyPaper,
@@ -46,6 +45,7 @@ export const createPlanRow = (plan = ''): SiteSafetyPolicyPlanRow => ({
   criteria: '',
   evidence: '',
   months: new Array(12).fill(0),
+  scores: new Array(12).fill(0),
   note: '',
 });
 
@@ -64,22 +64,6 @@ export const POLICY_MONTHS = [
   '11월',
   '12월',
 ] as const;
-
-/** 12칸짜리 빈 월별 실적 */
-export const emptyMonths = (): boolean[] => new Array(12).fill(false);
-
-/** 성과평가표 빈 행 */
-export const createEvalItem = (): SiteSafetyPolicyEvalItem => ({
-  id: generatePolicyRowId('ev'),
-  item: '',
-  indicator: '',
-  method: '',
-  weight: 0,
-  result: '',
-  months: emptyMonths(),
-  score: 0,
-  note: '',
-});
 
 /** 12칸짜리 월별 배점 기본값 (모두 그 달 실시) */
 const fullMonths = (points: number): number[] => new Array(12).fill(points);
@@ -102,6 +86,7 @@ const DEFAULT_PLAN_ROWS = (): SiteSafetyPolicyPlanRow[] => [
     criteria: ['· 40점: 월 2회 실시', '· 30점: 월 1회만 실시 또는 서류 형식적 작성'].join('\n'),
     evidence: '· 근로자 위험성평가 등록부',
     months: fullMonths(40),
+    scores: noMonths(),
     note: '',
   },
   {
@@ -115,6 +100,7 @@ const DEFAULT_PLAN_ROWS = (): SiteSafetyPolicyPlanRow[] => [
     ),
     evidence: '· 월별 TBM 근로자 참석 기록지',
     months: fullMonths(40),
+    scores: noMonths(),
     note: '',
   },
   {
@@ -138,65 +124,7 @@ const DEFAULT_PLAN_ROWS = (): SiteSafetyPolicyPlanRow[] => [
     ].join('\n'),
     // 반기 1회 → 6월·12월
     months: noMonths().map((_, i) => (i === 5 || i === 11 ? 20 : 0)),
-    note: '',
-  },
-];
-
-/** 성과평가표 기본값 — 배점 합계 100점 */
-const DEFAULT_EVAL_ITEMS = (): SiteSafetyPolicyEvalItem[] => [
-  {
-    id: generatePolicyRowId('ev'),
-    item: '안전보건 목표 달성',
-    indicator: '무재해 현장 달성 (재해 0건)',
-    method: '재해 발생 건수 확인',
-    weight: 30,
-    result: '',
-    months: emptyMonths(),
-    score: 0,
-    note: '',
-  },
-  {
-    id: generatePolicyRowId('ev'),
-    item: '개인안전장구 착용',
-    indicator: '개인안전장구 착용률 100%',
-    method: '현장 순회점검 결과 확인',
-    weight: 20,
-    result: '',
-    months: emptyMonths(),
-    score: 0,
-    note: '',
-  },
-  {
-    id: generatePolicyRowId('ev'),
-    item: 'T.B.M 실시',
-    indicator: 'TBM 실시율 100%',
-    method: 'TBM 기록부 확인',
-    weight: 20,
-    result: '',
-    months: emptyMonths(),
-    score: 0,
-    note: '',
-  },
-  {
-    id: generatePolicyRowId('ev'),
-    item: '안전보건 교육',
-    indicator: '안전교육 이수율 100%',
-    method: '안전교육일지 확인',
-    weight: 15,
-    result: '',
-    months: emptyMonths(),
-    score: 0,
-    note: '',
-  },
-  {
-    id: generatePolicyRowId('ev'),
-    item: '위험성평가 실시',
-    indicator: '정기 위험성평가 연 2회 이상',
-    method: '위험성평가 결과보고서 확인',
-    weight: 15,
-    result: '',
-    months: emptyMonths(),
-    score: 0,
+    scores: noMonths(),
     note: '',
   },
 ];
@@ -228,8 +156,6 @@ export const createEmptySafetyPolicy = (
   goal: '참여하는 안전으로 무재해 현장 달성',
   actionPlans: [...DEFAULT_ACTION_PLANS],
   planRows: DEFAULT_PLAN_ROWS(),
-  planScores: new Array(12).fill(0),
-  evalItems: DEFAULT_EVAL_ITEMS(),
   evalTerm: '',
   evalNote: '',
   declaredAt: todayISO(),
@@ -289,23 +215,8 @@ const normalizePlanRow = (row: unknown): SiteSafetyPolicyPlanRow => {
     evidence,
     // 배점만 있고 월별 배점이 비어 있던 구버전 데이터는 전 월에 배점을 채웁니다.
     months: months.some(v => v > 0) || weight <= 0 ? months : new Array(12).fill(weight),
-    note: asText(raw.note),
-  };
-};
-
-/** 성과평가표 행 보정 */
-const normalizeEvalItem = (item: unknown): SiteSafetyPolicyEvalItem => {
-  const raw = (item ?? {}) as Partial<SiteSafetyPolicyEvalItem>;
-  const months = Array.isArray(raw.months) ? raw.months : [];
-  return {
-    id: asText(raw.id) || generatePolicyRowId('ev'),
-    item: asText(raw.item),
-    indicator: asText(raw.indicator),
-    method: asText(raw.method),
-    weight: asNumber(raw.weight),
-    result: asText(raw.result),
-    months: Array.from({ length: 12 }, (_, i) => months[i] === true),
-    score: asNumber(raw.score),
+    // 구버전에는 행별 실적 점수가 없었으므로 0 으로 채웁니다.
+    scores: normalizeMonths(raw.scores),
     note: asText(raw.note),
   };
 };
@@ -328,8 +239,6 @@ const normalizeDocSnapshot = (content: unknown): SiteSafetyPolicyDocSnapshot => 
       ? raw.actionPlans.filter((p): p is string => typeof p === 'string')
       : [],
     planRows: Array.isArray(raw.planRows) ? raw.planRows.map(normalizePlanRow) : [],
-    planScores: normalizeMonths(raw.planScores),
-    evalItems: Array.isArray(raw.evalItems) ? raw.evalItems.map(normalizeEvalItem) : [],
     evalTerm: asText(raw.evalTerm),
     evalNote: asText(raw.evalNote),
     declaredAt: asText(raw.declaredAt),
@@ -390,8 +299,9 @@ const persist = (map: PolicyMap): void => {
 
 /**
  * 저장된 데이터에 누락된 필드가 있어도 안전하도록 보정합니다.
- * (ask#21 까지 저장된 레코드에는 planRows / evalItems / paper 가 없으므로
- *  기본값으로 채워 마이그레이션합니다.)
+ * (ask#21 까지 저장된 레코드에는 planRows / paper 가 없으므로 기본값으로 채웁니다.
+ *  성과평가표의 예전 평면 월별 실적(planScores)은 항목(행) 정보가 없어
+ *  그대로 살릴 수 없으므로, 새 구조에서는 행별 scores 로 다시 입력합니다.)
  */
 const normalize = (
   policy: SiteSafetyPolicy,
@@ -410,9 +320,6 @@ const normalize = (
     planRows: Array.isArray(policy.planRows)
       ? policy.planRows.map(normalizePlanRow)
       : base.planRows,
-    evalItems: Array.isArray(policy.evalItems)
-      ? policy.evalItems.map(normalizeEvalItem)
-      : base.evalItems,
     evalTerm: asText(policy.evalTerm),
     evalNote: asText(policy.evalNote),
     paper: normalizePaper(policy.paper),
@@ -474,30 +381,34 @@ export const planYearRate = (rows: SiteSafetyPolicyPlanRow[], scores: number[]):
 
 /* ------------------------------------------------------------------ */
 /* 집계 (성과평가표)                                                    */
+/*                                                                      */
+/* 성과평가표는 세부추진계획표와 **같은 행(planRows)** 을 씁니다.        */
+/* 항목이 따로 놀면 두 문서의 내용이 어긋나므로, 항목은 하나만 두고     */
+/* 성과평가표는 각 행의 월별 취득점수(row.scores)만 더합니다.            */
 /* ------------------------------------------------------------------ */
 
-/** 배점 합계 */
-export const sumEvalWeight = (items: SiteSafetyPolicyEvalItem[]): number =>
-  items.reduce((sum, item) => sum + item.weight, 0);
+/** 월별 취득점수 합계 (행별 실적 점수의 합, 0 = 그 달 미실시) */
+export const planMonthScores = (rows: SiteSafetyPolicyPlanRow[]): number[] =>
+  Array.from({ length: 12 }, (_, month) =>
+    rows.reduce((sum, row) => sum + (row.scores[month] ?? 0), 0),
+  );
 
-/** 획득점수 합계 */
-export const sumEvalScore = (items: SiteSafetyPolicyEvalItem[]): number =>
-  items.reduce((sum, item) => sum + item.score, 0);
+/** 한 행의 연간 취득점수 합계 (월별 실적 합) */
+export const rowEarnedScore = (row: SiteSafetyPolicyPlanRow): number =>
+  row.scores.reduce((sum, score) => sum + (score || 0), 0);
 
-/** 달성률(%) — 배점 합계가 0 이면 0 */
-export const evalRate = (items: SiteSafetyPolicyEvalItem[]): number => {
-  const weight = sumEvalWeight(items);
-  if (weight <= 0) return 0;
-  return Math.round((sumEvalScore(items) / weight) * 1000) / 10;
+/** 한 행의 연간 목표점수 합계 (월별 배점 합) */
+export const rowTargetScore = (row: SiteSafetyPolicyPlanRow): number =>
+  row.months.reduce((sum, target) => sum + (target || 0), 0);
+
+/** 목표 대비 실적 환산점수 (100점 기준) — 목표가 0 이면 0 */
+export const scoreRate = (target: number, earned: number): number => {
+  if (target <= 0) return 0;
+  return Math.round((earned / target) * 1000) / 10;
 };
 
-/** 해당 월(0 = 1월)에 체크된 평가항목 수 — 표 하단 월별 집계 */
-export const monthCheckCount = (items: SiteSafetyPolicyEvalItem[], monthIndex: number): number =>
-  items.filter(item => item.months[monthIndex] === true).length;
-
-/** 한 항목의 체크된 월 수 */
-export const checkedMonthCount = (item: SiteSafetyPolicyEvalItem): number =>
-  item.months.filter(Boolean).length;
+/** 반올림 표기 (소수 한 자리, 정수면 정수로) */
+export const roundScore = (value: number): number => Math.round(value * 10) / 10;
 
 /* ------------------------------------------------------------------ */
 /* 표시 도우미                                                          */
