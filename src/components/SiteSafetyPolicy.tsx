@@ -92,6 +92,7 @@ const buildDocSnapshot = (data: SafetyPolicyData): SiteSafetyPolicyDocSnapshot =
   evalTerm: data.evalTerm,
   evalNote: data.evalNote,
   declaredAt: data.declaredAt,
+  authorName: data.authorName,
   signerTitle: data.signerTitle,
   signerName: data.signerName,
   sealImageKey: data.sealImageKey,
@@ -286,6 +287,9 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
       .filter(item => item.item || item.indicator || item.method || item.result || item.weight),
     evalTerm: data.evalTerm.trim(),
     evalNote: data.evalNote.trim(),
+    authorName: data.authorName.trim(),
+    signerTitle: data.signerTitle.trim(),
+    signerName: data.signerName.trim(),
   });
 
   /** 작성 완료 → 게시글로 등록하고 게시판으로 이동 */
@@ -707,7 +711,7 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
   };
 
   /* ---------------- 서식 2 : 세부추진계획표 ---------------- */
-  const planSheet = (data: SafetyPolicyData, _seal: string, variant?: 'post') => {
+  const planSheet = (data: SafetyPolicyData, seal: string, variant?: 'post') => {
     const rows = data.planRows;
     const targets = planMonthTargets(rows);
     const scores = data.planScores;
@@ -847,6 +851,28 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
           </div>
         </div>
 
+        {/* 작성자 · 현장소장 서명란 */}
+        <div className="sp-plan-sign">
+          <div className="sp-plan-sign-row">
+            <span className="sp-plan-sign-label">작 성 자</span>
+            <span className="sp-plan-sign-cell">
+              <span className="sp-plan-sign-name">{data.authorName || ''}</span>
+              <span className="sp-plan-sign-mark">(인)</span>
+            </span>
+          </div>
+          <div className="sp-plan-sign-row">
+            <span className="sp-plan-sign-label">{data.signerTitle || '현장소장'}</span>
+            <span className="sp-plan-sign-cell">
+              <span className="sp-plan-sign-name">{data.signerName || ''}</span>
+              {seal ? (
+                <img className="sp-plan-sign-seal" src={seal} alt="도장" />
+              ) : (
+                <span className="sp-plan-sign-mark">(인)</span>
+              )}
+            </span>
+          </div>
+        </div>
+
         <div className="sp-foot">{data.siteName}</div>
       </div>
     );
@@ -963,7 +989,8 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
   };
 
   /* ---------------- 공통 서명 편집 ---------------- */
-  const signEditor = (d: SafetyPolicyData) => (
+  /** withAuthor: 작성자 서명란이 있는 문서(세부추진계획표)만 작성자 입력칸을 보여줍니다. */
+  const signEditor = (d: SafetyPolicyData, withAuthor = false) => (
     <>
       <div className="sp-field-row">
         <div className="sp-field">
@@ -974,6 +1001,17 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
             onChange={e => setField('declaredAt', e.target.value)}
           />
         </div>
+        {withAuthor && (
+          <div className="sp-field">
+            <label>작성자 성명</label>
+            <input
+              type="text"
+              value={d.authorName}
+              onChange={e => setField('authorName', e.target.value)}
+              placeholder="세부추진계획표 작성자"
+            />
+          </div>
+        )}
         <div className="sp-field">
           <label>서명 직책</label>
           <input
@@ -1362,7 +1400,7 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
           </table>
         </div>
 
-        {signEditor(d)}
+        {signEditor(d, true)}
       </>
     );
   };

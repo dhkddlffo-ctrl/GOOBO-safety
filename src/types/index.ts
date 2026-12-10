@@ -1180,6 +1180,8 @@ export interface SiteSafetyPolicyDocSnapshot {
   evalNote: string;
   /** 시행일 (YYYY-MM-DD) */
   declaredAt: string;
+  /** 작성자 성명 (세부추진계획표 작성자 서명란) */
+  authorName?: string;
   /** 서명 직책 */
   signerTitle: string;
   /** 서명 성명 */
@@ -1244,6 +1246,8 @@ export interface SiteSafetyPolicy {
   evalNote: string;
   /** 시행일 (YYYY-MM-DD) */
   declaredAt: string;
+  /** 작성자 성명 (세부추진계획표 작성자 서명란) */
+  authorName: string;
   /** 서명 직책 (기본값: 현장소장) */
   signerTitle: string;
   /** 서명 성명 */
