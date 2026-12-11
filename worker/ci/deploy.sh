@@ -144,7 +144,7 @@ TOKEN="$(clean_token "$RAW_TOKEN")"
 if [ -z "$TOKEN" ]; then
   say "토큰을 읽었지만 쓸 수 있는 형태가 아닙니다. (값은 출력하지 않습니다)"
   say "  원본 길이: $(printf '%s' "$RAW_TOKEN" | wc -c | tr -d ' ')바이트"
-  say "  Cloudflare API 토큰은 cfut_ 로 시작하는 53자입니다. 복사가 잘렸는지 확인해 주세요."
+  say "  Cloudflare API 토큰은 cfut_ 또는 cfat_ 로 시작하는 53자입니다. 복사가 잘렸는지 확인해 주세요."
   exit 1
 fi
 
