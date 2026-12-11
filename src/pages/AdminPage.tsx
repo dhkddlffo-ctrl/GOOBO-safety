@@ -56,6 +56,15 @@ import {
   pushSiteUpdate,
   syncSitesFromServer,
 } from '../utils/serverSync';
+import {
+  fetchServerAudit,
+  getServerAccountsMirror,
+  pushAccountCreate,
+  pushAccountDelete,
+  pushAccountPassword,
+  pushAccountUpdate,
+  syncAccountsFromServer,
+} from '../utils/adminServerSync';
 import { isServerMode } from '../utils/apiClient';
 import './AdminPage.css';
 import AccidentReport from '../components/AccidentReport';
@@ -212,16 +221,46 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     loadData();
   }, []);
 
-  /* 계정 · 감사 로그는 해당 탭을 열 때 새로 읽습니다. */
+  /* 계정 · 감사 로그는 해당 탭을 열 때 새로 읽습니다.
+     서버 모드에서는 서버(D1) 기준으로 읽습니다 — 로컬 사본은 화면용일 뿐입니다. */
   useEffect(() => {
     if (activeTab !== 'accounts') return;
-    setAccounts(getAccounts());
     setAccountNotice('');
     setAccountError('');
+    if (isServerMode()) {
+      void syncAccountsFromServer().then(res => {
+        if (res.ok) {
+          setAccounts(getServerAccountsMirror());
+        } else {
+          /* 서버에서 못 받아도 마지막 사본이 있으면 보여줍니다. */
+          setAccounts(getServerAccountsMirror());
+          setAccountError(res.message ?? '');
+        }
+      });
+      return;
+    }
+    setAccounts(getAccounts());
   }, [activeTab]);
 
   useEffect(() => {
     if (activeTab !== 'audit') return;
+    if (isServerMode()) {
+      void fetchServerAudit({
+        action: auditAction || undefined,
+        area: auditArea || undefined,
+        query: auditQuery,
+        limit: 500,
+      }).then(logs => {
+        if (logs) {
+          setAuditLogs(logs);
+          setAuditTotal(logs.length);
+        } else {
+          setAuditLogs([]);
+          setAuditTotal(0);
+        }
+      });
+      return;
+    }
     setAuditLogs(
       filterAuditLogs({
         action: auditAction || undefined,
@@ -242,7 +281,8 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     setAccidentCases(getAccidentCases());
     setStaffIssues(collectIssues());
     setSiteSummaries(summarizeAllSites());
-    setAuditTotal(countAuditLogs());
+    /* 서버 모드의 감사 로그 건수는 감사 로그 탭을 열 때 서버에서 받아옵니다. */
+    if (!isServerMode()) setAuditTotal(countAuditLogs());
     /* 현장 목록이 표준 16곳과 다른지 확인 (저장은 하지 않음) */
     setSiteMigration(planSiteMigration(false));
   };
@@ -270,10 +310,23 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     );
   };
 
-  /* ---------------- 계정 관리 ---------------- */
+  /* ---------------- 계정 관리 ----------------
+     서버 모드에서는 계정의 **실체가 D1** 입니다. 화면 목록은 서버에서 받아 그립니다.
+     로컬 모드는 지금까지와 완전히 같습니다. */
   const clearAccountNotice = () => {
     setAccountNotice('');
     setAccountError('');
+  };
+
+  /** 서버에서 계정 목록을 다시 받아 화면에 반영합니다. */
+  const reloadAccounts = async (): Promise<void> => {
+    if (!isServerMode()) {
+      setAccounts(getAccounts());
+      return;
+    }
+    const res = await syncAccountsFromServer();
+    setAccounts(getServerAccountsMirror());
+    if (!res.ok && res.message) setAccountError(res.message);
   };
 
   const handleCreateAccount = async (e: React.FormEvent) => {
@@ -282,12 +335,14 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     clearAccountNotice();
     setAccountBusy(true);
     try {
-      const error = await createAccount(newAccount);
+      const error = isServerMode()
+        ? await pushAccountCreate(newAccount)
+        : await createAccount(newAccount);
       if (error) {
         setAccountError(error);
         return;
       }
-      setAccounts(getAccounts());
+      await reloadAccounts();
       setAccountNotice(
         `'${newAccount.name}(${newAccount.username.trim()})' 계정을 추가했습니다. 본인에게 아이디와 비밀번호를 전달하세요.`,
       );
@@ -297,40 +352,47 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     }
   };
 
-  const handleToggleDisabled = (account: Account) => {
+  const handleToggleDisabled = async (account: Account) => {
     clearAccountNotice();
-    const error = updateAccount(account.id, { disabled: !account.disabled });
+    const patch = { disabled: !account.disabled };
+    const error = isServerMode()
+      ? await pushAccountUpdate(account.id, patch)
+      : updateAccount(account.id, patch);
     if (error) {
       setAccountError(error);
       return;
     }
-    setAccounts(getAccounts());
+    await reloadAccounts();
     setAccountNotice(
       `${account.name} 계정을 ${account.disabled ? '다시 사용' : '사용 중지'}했습니다.`,
     );
   };
 
-  const handleRoleChange = (account: Account, role: AccountRole) => {
+  const handleRoleChange = async (account: Account, role: AccountRole) => {
     clearAccountNotice();
-    const error = updateAccount(account.id, { role });
+    const error = isServerMode()
+      ? await pushAccountUpdate(account.id, { role })
+      : updateAccount(account.id, { role });
     if (error) {
       setAccountError(error);
       return;
     }
-    setAccounts(getAccounts());
+    await reloadAccounts();
     setAccountNotice(`${account.name} 계정의 권한을 ${roleLabel(role)}(으)로 바꿨습니다.`);
   };
 
-  const handleRenameAccount = (account: Account) => {
+  const handleRenameAccount = async (account: Account) => {
     const name = window.prompt('성명을 입력하세요. (문서 작성자로 기록됩니다)', account.name);
     if (name === null) return;
     clearAccountNotice();
-    const error = updateAccount(account.id, { name });
+    const error = isServerMode()
+      ? await pushAccountUpdate(account.id, { name })
+      : updateAccount(account.id, { name });
     if (error) {
       setAccountError(error);
       return;
     }
-    setAccounts(getAccounts());
+    await reloadAccounts();
     setAccountNotice(`${account.name} 계정의 성명을 '${name.trim()}' 로 바꿨습니다.`);
   };
 
@@ -339,12 +401,14 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     clearAccountNotice();
     setAccountBusy(true);
     try {
-      const error = await changePassword(pwdTarget.id, pwdValue);
+      const error = isServerMode()
+        ? await pushAccountPassword(pwdTarget.id, pwdValue)
+        : await changePassword(pwdTarget.id, pwdValue);
       if (error) {
         setAccountError(error);
         return;
       }
-      setAccounts(getAccounts());
+      await reloadAccounts();
       setAccountNotice(`${pwdTarget.name} 계정의 비밀번호를 바꿨습니다.`);
       setPwdTarget(null);
       setPwdValue('');
@@ -353,22 +417,37 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     }
   };
 
-  const handleDeleteAccount = (account: Account) => {
+  const handleDeleteAccount = async (account: Account) => {
     if (!window.confirm(`'${account.name}(${account.username})' 계정을 삭제할까요?\n이 계정으로 남긴 감사 기록은 그대로 보관됩니다.`)) {
       return;
     }
     clearAccountNotice();
-    const error = deleteAccount(account.id);
+    const error = isServerMode()
+      ? await pushAccountDelete(account.id)
+      : deleteAccount(account.id);
     if (error) {
       setAccountError(error);
       return;
     }
-    setAccounts(getAccounts());
+    await reloadAccounts();
     setAccountNotice(`${account.name} 계정을 삭제했습니다.`);
   };
 
-  /* ---------------- 감사 로그 ---------------- */
-  const refreshAudit = () => {
+  /* ---------------- 감사 로그 ----------------
+     서버 모드: 서버가 필터·정렬을 처리합니다(전체 기간에서 걸러짐).
+     로컬 모드: 브라우저에 쌓인 기록을 그대로 씁니다. */
+  const refreshAudit = async (): Promise<void> => {
+    if (isServerMode()) {
+      const logs = await fetchServerAudit({
+        action: auditAction || undefined,
+        area: auditArea || undefined,
+        query: auditQuery,
+        limit: 500,
+      });
+      setAuditLogs(logs ?? []);
+      setAuditTotal(logs ? logs.length : 0);
+      return;
+    }
     setAuditLogs(
       filterAuditLogs({
         action: auditAction || undefined,
@@ -386,7 +465,13 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     setAuditNotice(`${name} 파일을 저장했습니다. (${auditLogs.length}건)`);
   };
 
-  const handleClearAudit = () => {
+  const handleClearAudit = async () => {
+    /* 서버 감사 로그는 append-only 입니다 — 삭제 API 를 두지 않았습니다.
+       증빙 기록이라 지우지 않는 것이 설계 의도입니다. */
+    if (isServerMode()) {
+      setAuditNotice('서버에 보관된 감사 로그는 삭제할 수 없습니다. 필요하면 CSV로 내려받아 보관하세요.');
+      return;
+    }
     if (
       !window.confirm(
         '감사 로그를 모두 삭제할까요?\n\n증빙 목적의 기록이므로, 먼저 CSV로 내려받아 보관하시기 바랍니다. 삭제 후에는 되돌릴 수 없습니다.',
@@ -1073,7 +1158,7 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
             className={`tab ${activeTab === 'accounts' ? 'active' : ''}`}
             onClick={() => setActiveTab('accounts')}
           >
-            🔑 계정 관리 ({accounts.length || getAccounts().length})
+            🔑 계정 관리 ({accounts.length})
           </button>
           <button
             className={`tab ${activeTab === 'audit' ? 'active' : ''}`}
@@ -2192,8 +2277,18 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
               <div>
                 <h2 className="acct-title">🧾 감사 로그</h2>
                 <p className="acct-desc">
-                  누가 · 언제 · 어느 현장에서 무엇을 작성/수정/삭제했는지 기록입니다. 최근{' '}
-                  {auditTotal.toLocaleString()}건까지 보관하며, 증빙용으로 CSV 내려받기가 가능합니다.
+                  누가 · 언제 · 어느 현장에서 무엇을 작성/수정/삭제했는지 기록입니다.{' '}
+                  {isServerMode() ? (
+                    <>
+                      서버에 보관되며(수정·삭제 불가), 최근 {auditTotal.toLocaleString()}건을
+                      표시합니다. 증빙용으로 CSV 내려받기가 가능합니다.
+                    </>
+                  ) : (
+                    <>
+                      최근 {auditTotal.toLocaleString()}건까지 보관하며, 증빙용으로 CSV 내려받기가
+                      가능합니다.
+                    </>
+                  )}
                 </p>
               </div>
               <div className="audit-head-actions">
@@ -2209,8 +2304,14 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
                   type="button"
                   className="btn btn-secondary audit-clear"
                   onClick={handleClearAudit}
-                  disabled={!isOwner}
-                  title={isOwner ? '' : '최고관리자만 삭제할 수 있습니다.'}
+                  disabled={!isOwner || isServerMode()}
+                  title={
+                    isServerMode()
+                      ? '서버에 보관된 감사 로그는 삭제할 수 없습니다.'
+                      : isOwner
+                        ? ''
+                        : '최고관리자만 삭제할 수 있습니다.'
+                  }
                 >
                   🗑️ 전체 삭제
                 </button>

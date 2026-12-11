@@ -174,3 +174,19 @@ export interface ServerAccount {
   createdAt?: string;
   updatedAt?: string;
 }
+
+/** 서버 감사 로그 1건 */
+export interface ServerAuditLog {
+  id: string;
+  at: string;
+  accountId: string;
+  username: string;
+  name: string;
+  action: string;
+  area: string;
+  summary: string;
+  siteId?: number;
+  siteName?: string;
+  docId?: string;
+  sha256?: string;
+}

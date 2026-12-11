@@ -51,7 +51,9 @@ export type AuditAction =
   | 'delete'
   | 'export'
   | 'restore'
-  | 'account';
+  | 'account'
+  /** 확정(잠금) — 서버가 스냅샷 확정 시 남깁니다. */
+  | 'lock';
 
 /** 감사 로그 1건 */
 export interface AuditLog {
@@ -171,6 +173,8 @@ export const auditActionLabel = (action: AuditAction): string => {
       return '복원';
     case 'account':
       return '계정';
+    case 'lock':
+      return '확정';
     default:
       return action;
   }
