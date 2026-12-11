@@ -95,14 +95,26 @@ npx wrangler dev -c worker/wrangler.toml --port 8787 --local
 
 ### A. GitHub Actions (토큰을 채팅·샌드박스에 넣지 않는 방법) — 권장
 
-워크플로 파일: **`.github/workflows/main.yml`** (수동 실행 전용, `workflow_dispatch`)
+워크플로 파일: **`.github/workflows/main.yml`**
+(`main` 에 푸시되면 자동 실행 + Actions 탭에서 수동 실행도 가능)
 
 저장소 기본 브랜치는 **`main`** 이고, 앱 코드와 이 워크플로가 모두 `main` 에 있습니다.
 (예전 `master` 브랜치는 `main` 에 병합되어 그대로 포함되어 있습니다.)
 
-> `worker/deploy-workflow.yml` 은 **같은 내용의 복사본**입니다.
-> GitHub 앱 권한으로는 `.github/workflows/` 를 직접 고칠 수 없어서,
-> 워크플로를 수정해야 할 때 이 파일을 고쳐 GitHub 웹에서 붙여넣는 용도로 둡니다.
+#### 워크플로는 얇게, 배포 로직은 스크립트로
+
+| 파일 | 역할 |
+|---|---|
+| `.github/workflows/main.yml` | 저장소 받기 → Node 준비 → **`bash worker/ci/deploy.sh`** 실행. 이게 전부입니다. |
+| `worker/ci/deploy.sh` | 비밀값 정리 · 인증 확인 · D1/R2 준비 · 스키마 · 빌드 · 배포 |
+
+이렇게 나눈 이유가 있습니다. GitHub 앱 권한으로는 `.github/workflows/` 를
+**고칠 수 없어서**, 워크플로를 손볼 때마다 사람이 GitHub 웹에서 직접 붙여넣어야 합니다.
+반면 `worker/ci/deploy.sh` 는 평범한 파일이라 **커밋만 하면 다음 실행부터 바로 반영**됩니다.
+그래서 배포 절차 수정은 앞으로 스크립트만 고치면 됩니다.
+
+> `worker/deploy-workflow.yml` 은 `.github/workflows/main.yml` 과 **같은 내용의 복사본**입니다.
+> 워크플로 자체를 바꿔야 할 드문 경우에만 이 파일을 고쳐 GitHub 웹에서 붙여넣습니다.
 
 1. 비밀값 1개를 아래 **둘 중 한 곳**에 추가합니다. (한 곳이면 충분합니다)
 
@@ -122,29 +134,35 @@ npx wrangler dev -c worker/wrangler.toml --port 8787 --local
    워크플로는 `secrets.CLOUDFLARE_API_TOKEN` 으로만 읽습니다.
    환경 쪽에 넣었다면 워크플로가 `environment: goobo` 를 선언하고 있으므로 그대로 전달됩니다.
 
-   ⚠️ **토큰은 한 줄로 넣습니다.** 붙여넣기할 때 끝에 줄바꿈이 따라오면
-   `Headers.set: "..." is an invalid header value` 로 `wrangler whoami` 가 실패합니다.
-   워크플로는 앞뒤 공백·줄바꿈·따옴표를 자동으로 제거하지만,
-   **두 번 붙여넣어 토큰이 두 개 이어붙은 경우**는 자동 복구가 불가능하므로
-   비밀값을 지우고 다시 넣어야 합니다. (그때 요약 화면에 그대로 안내가 뜹니다)
+   ⚠️ **Cloudflare API 토큰은 대개 접두사가 없습니다.**
+   `cfut_...` 처럼 생겼다고 가정하지 마세요. 실제 값은 보통 **40자 안팎의 영문·숫자**
+   무작위 문자열입니다. (전역 API 키인 37자리 16진수도 API 토큰이 아니므로 쓰면 안 됩니다.)
 
-2. **Actions** 탭 → **배포 (Cloudflare Workers)** → **Run workflow**
+   붙여넣기 사고는 `worker/ci/deploy.sh` 가 알아서 복구합니다.
+   끝에 따라온 줄바꿈·CR, 앞뒤 공백, 감싼 따옴표, `이름=값` / `Bearer 값` 형태의
+   이름표, 토큰을 두 번 붙여넣은 경우까지 모두 **첫 토큰만 골라** 진행합니다.
+   정말로 토큰을 못 찾으면 실패하면서, 값은 노출하지 않고 **조각별 글자 수 표**만
+   작업 요약에 남깁니다.
+
+2. **Actions** 탭 → **배포 (Cloudflare Workers)** → **Run workflow** (또는 `main` 에 푸시)
 
    입력값이 없습니다. **몇 번을 실행해도 안전**합니다.
    D1·R2 가 없으면 만들고, 이미 있으면 그대로 씁니다.
    현장 데이터는 `sites` 가 비어 있을 때만 들어가므로, 지운 현장이 되살아나지 않습니다.
 
-3. 워크플로가 하는 일
+3. 배포 스크립트가 하는 일 (`worker/ci/deploy.sh`)
 
-   | 단계 | 내용 |
+   | 순서 | 내용 |
    |---|---|
-   | 연결 확인 | `wrangler whoami` |
+   | 비밀값 정리 | 붙여넣기 사고 복구 → 없으면 값 노출 없이 진단표 출력 |
+   | 연결 확인 | `wrangler whoami` (여기서 **가장 먼저** 실패를 알립니다) |
+   | 의존성 | `npm ci` |
    | D1 준비 | `d1 list` 로 확인 → 없으면 `d1 create` |
    | R2 준비 | `r2 bucket list` 로 확인 → 없으면 `r2 bucket create` |
    | D1 주소 채우기 | 실제 `database_id` 를 찾아 **실행 환경의** `wrangler.toml` 에만 반영 |
    | 스키마 | `schema.sql` (전부 `IF NOT EXISTS` 라 매번 실행해도 안전) |
    | 현장 데이터 | `sites` 가 0건일 때만 `seed.sql` |
-   | 빌드 | `npm ci` → `npm run build` (타입 검사 포함) |
+   | 빌드 | `npm run build` (타입 검사 포함) |
    | 배포 | `wrangler deploy -c worker/wrangler.toml` |
 
    `database_id` 는 실행할 때마다 자동으로 찾으므로, 이 파일의 placeholder 를 직접
@@ -165,7 +183,7 @@ npx wrangler d1 execute gubo-safety-db --remote --file=worker/seed.sql
 npx wrangler deploy -c worker/wrangler.toml
 ```
 
-### B. Genspark 관리형 호스팅
+### C. Genspark 관리형 호스팅
 1. `.tables/schema.json` 프로비저닝 경로로 D1 이 생성되면 `wrangler.toml` 의 `database_id` 는
    파이프라인이 자동으로 덮어씁니다 (placeholder 그대로 두어도 됨).
 2. `gsk hosted deploy` → 사용자 승인 → `gsk hosted action_wait`.
