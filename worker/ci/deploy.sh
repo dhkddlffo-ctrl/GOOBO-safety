@@ -62,6 +62,58 @@ clean_token() {
   printf '%s' "$best"
 }
 
+# wrangler 의 --json 출력을 읽습니다.
+# jq 가 없는 환경(윈도우 Git Bash 등)에서도 돌도록 node 로 읽습니다.
+# node 는 wrangler 를 실행하는 데 이미 필요합니다.
+
+# stdin 의 D1 목록에 해당 이름이 있으면 종료코드 0
+json_d1_has() {
+  node -e '
+    let s = "";
+    process.stdin.on("data", d => (s += d)).on("end", () => {
+      try {
+        const list = JSON.parse(s);
+        const hit = Array.isArray(list) && list.some(x => x && x.name === process.argv[1]);
+        process.exit(hit ? 0 : 1);
+      } catch {
+        process.exit(1);
+      }
+    });
+  ' "$1"
+}
+
+# stdin 의 D1 목록에서 해당 이름의 uuid 를 출력 (없으면 빈 문자열)
+json_d1_id() {
+  node -e '
+    let s = "";
+    process.stdin.on("data", d => (s += d)).on("end", () => {
+      let out = "";
+      try {
+        const list = JSON.parse(s);
+        const hit = (Array.isArray(list) ? list : []).find(x => x && x.name === process.argv[1]);
+        if (hit) out = hit.uuid || "";
+      } catch {}
+      process.stdout.write(out);
+    });
+  ' "$1"
+}
+
+# stdin 의 d1 execute --json 결과에서 첫 행 첫 열 값을 출력 (없으면 0)
+json_first_cell() {
+  node -e '
+    let s = "";
+    process.stdin.on("data", d => (s += d)).on("end", () => {
+      let out = "0";
+      try {
+        const r = JSON.parse(s);
+        const row = Array.isArray(r) && r[0] && r[0].results && r[0].results[0];
+        if (row) out = String(Object.values(row)[0] ?? 0);
+      } catch {}
+      process.stdout.write(out);
+    });
+  '
+}
+
 # ── 1. 토큰 확인 ──────────────────────────────────────────────────
 step "1/5 토큰 확인"
 
@@ -122,7 +174,7 @@ fi
 # ── 2. D1 · R2 준비 ──────────────────────────────────────────────
 step "2/5 D1 · R2 준비"
 
-if $WRANGLER d1 list --json | jq -e --arg n "$DB_NAME" 'any(.[]; .name == $n)' >/dev/null; then
+if $WRANGLER d1 list --json | json_d1_has "$DB_NAME"; then
   say "- D1: 이미 있는 $DB_NAME 을 그대로 씁니다."
 else
   say "- D1: $DB_NAME 이 없어 새로 만듭니다."
@@ -147,8 +199,7 @@ fi
 # ── 3. D1 주소 · 스키마 · 현장 데이터 ─────────────────────────────
 step "3/5 D1 주소 · 스키마 · 현장 데이터"
 
-ID="$($WRANGLER d1 list --json |
-  jq -r --arg n "$DB_NAME" 'map(select(.name == $n)) | first | .uuid // ""')"
+ID="$($WRANGLER d1 list --json | json_d1_id "$DB_NAME")"
 if [ -z "$ID" ]; then
   say "D1 $DB_NAME 의 database_id 를 찾지 못했습니다."
   exit 1
@@ -162,8 +213,7 @@ $WRANGLER d1 execute "$DB_NAME" -c "$CONFIG" --remote -y --file=worker/schema.sq
 
 # 현장 데이터는 비어 있을 때만 넣습니다. (지운 현장이 되살아나지 않도록)
 COUNT="$($WRANGLER d1 execute "$DB_NAME" -c "$CONFIG" \
-  --remote --json -y --command "SELECT COUNT(*) AS c FROM sites" |
-  jq -r '.[0].results[0].c // 0')"
+  --remote --json -y --command "SELECT COUNT(*) AS c FROM sites" | json_first_cell)"
 say "- 현재 현장 수: $COUNT"
 if [ "$COUNT" = "0" ]; then
   say "- 비어 있어 초기 현장 데이터를 넣습니다."
