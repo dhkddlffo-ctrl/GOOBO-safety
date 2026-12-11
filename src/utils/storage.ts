@@ -156,8 +156,11 @@ export const clearAllData = (): void => {
  * ⚠️ 4·16번, 6·14번은 **같은 현장을 공종별로 나눈 것**이 의도된 구성입니다.
  *    (4=기계설비, 16=소방설비 / 6=기계, 14=소방)
  *    이름이 비슷하다고 합치면 현장별 서류·안전인력이 뒤섞입니다. 합치지 마세요.
+ *
+ * 이 목록은 `siteMigration.ts` 의 일회성 마이그레이션이 **표준 목록**으로도 씁니다.
+ * (기존 PC 에 빠진 현장을 채워 넣을 때 기준)
  */
-const DEFAULT_SITES: Site[] = [
+export const DEFAULT_SITES: Site[] = [
   {
     id: 3,
     name: '장위6구역 주택재개발 정비사업파트 신축공사',
@@ -189,7 +192,7 @@ const DEFAULT_SITES: Site[] = [
 ];
 
 /** 기본 준공 현장 (저장값이 없을 때 심는 시드) — 실제 3곳 */
-const DEFAULT_COMPLETED_SITES: Site[] = [
+export const DEFAULT_COMPLETED_SITES: Site[] = [
   {
     id: 13,
     name: '포승 지식산업센터 현장',

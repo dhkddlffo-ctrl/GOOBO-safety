@@ -82,6 +82,11 @@ import {
 } from '../utils/auditStorage';
 import { canManageAccounts, currentRole, getSession } from '../utils/auth';
 import {
+  applySiteMigration,
+  planSiteMigration,
+  type SiteMigrationPlan,
+} from '../utils/siteMigration';
+import {
   exportEverythingAsZip,
   zipExportSupported,
   type ExportProgress,
@@ -119,6 +124,10 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
   const [workStops, setWorkStops] = useState<WorkStopRequest[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
   const [completedSites, setCompletedSites] = useState<Site[]>([]);
+  /* 현장 목록 일회성 정비 (10곳 → 16곳) */
+  const [siteMigration, setSiteMigration] = useState<SiteMigrationPlan | null>(null);
+  const [siteMigrationOpen, setSiteMigrationOpen] = useState(false);
+  const [siteMigrationNotice, setSiteMigrationNotice] = useState('');
   const [accidentCases, setAccidentCases] = useState<AccidentCase[]>([]);
   /* 사고보고서 출력 대상 */
   const [reportCase, setReportCase] = useState<AccidentCase | null>(null);
@@ -226,6 +235,31 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     setStaffIssues(collectIssues());
     setSiteSummaries(summarizeAllSites());
     setAuditTotal(countAuditLogs());
+    /* 현장 목록이 표준 16곳과 다른지 확인 (저장은 하지 않음) */
+    setSiteMigration(planSiteMigration(false));
+  };
+
+  /* ---------------- 현장 목록 일회성 정비 ---------------- */
+  const openSiteMigration = () => {
+    /* 열 때마다 최신 상태로 계산합니다. */
+    setSiteMigration(planSiteMigration(false));
+    setSiteMigrationNotice('');
+    setSiteMigrationOpen(true);
+  };
+
+  const handleApplySiteMigration = (includeRename: boolean) => {
+    const plan = planSiteMigration(includeRename);
+    if (plan.changes.length === 0) {
+      setSiteMigrationNotice('정비할 항목이 없습니다.');
+      setSiteMigration(plan);
+      return;
+    }
+    const { applied } = applySiteMigration(plan);
+    loadData();
+    setSiteMigrationOpen(false);
+    setSiteMigrationNotice(
+      `현장 목록을 정비했습니다. (${applied}건 반영 · 운영 ${plan.after.active}곳 / 준공 ${plan.after.completed}곳)`,
+    );
   };
 
   /* ---------------- 계정 관리 ---------------- */
@@ -1029,9 +1063,17 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
         {/* Management Actions */}
         <div className="management-actions">
           {activeTab === 'sites' && (
-            <button className="btn-manage btn-add-site" onClick={() => openSiteModal()}>
-              ➕ 새 현장 추가
-            </button>
+            <>
+              <button className="btn-manage btn-add-site" onClick={() => openSiteModal()}>
+                ➕ 새 현장 추가
+              </button>
+              <button className="btn-manage btn-site-migrate" onClick={openSiteMigration}>
+                🧩 현장 목록 정비
+                {siteMigration && siteMigration.changes.length > 0 && (
+                  <span className="btn-migrate-count">{siteMigration.changes.length}</span>
+                )}
+              </button>
+            </>
           )}
           {activeTab === 'completed' && (
             <button
@@ -1338,6 +1380,25 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
         {/* Sites Tab */}
         {activeTab === 'sites' && (
           <div className="content-section">
+            {siteMigrationNotice && (
+              <div className="backup-notice is-ok">✅ {siteMigrationNotice}</div>
+            )}
+            {siteMigration && siteMigration.changes.length > 0 && !siteMigrationOpen && (
+              <div className="site-migrate-hint">
+                <div>
+                  <strong>이 PC 의 현장 목록이 표준 16곳과 다릅니다.</strong>
+                  <p>
+                    현재 운영 {siteMigration.current.active}곳 · 준공{' '}
+                    {siteMigration.current.completed}곳 → 정비하면 운영{' '}
+                    {siteMigration.after.active}곳 · 준공 {siteMigration.after.completed}곳이
+                    됩니다. 기존 현장은 지우지 않고 빠진 현장만 채웁니다.
+                  </p>
+                </div>
+                <button className="btn btn-primary btn-sm" onClick={openSiteMigration}>
+                  🧩 미리보기
+                </button>
+              </div>
+            )}
             {sites.length === 0 ? (
               <div className="empty-state">
                 <div className="empty-icon">🏗️</div>
@@ -2621,6 +2682,140 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
                   disabled={uploading || !completionData.response.trim()}
                 >
                   완료 처리
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 현장 목록 일회성 정비 (미리보기 → 실행) */}
+        {siteMigrationOpen && siteMigration && (
+          <div className="modal-overlay" onClick={() => setSiteMigrationOpen(false)}>
+            <div className="modal-content site-migrate-modal" onClick={e => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>🧩 현장 목록 정비 (일회성)</h2>
+                <button className="modal-close" onClick={() => setSiteMigrationOpen(false)}>
+                  ✕
+                </button>
+              </div>
+
+              <div className="modal-body">
+                <p className="site-migrate-lead">
+                  예전에는 기본 현장이 10곳이었고, 지금 표준은 <strong>16곳</strong>(운영 13 ·
+                  준공 3)입니다. 이 PC 의 저장값은 <strong>자동으로 바뀌지 않습니다.</strong>
+                </p>
+
+                <div className="site-migrate-summary">
+                  <div>
+                    <span className="site-migrate-label">현재</span>
+                    <strong>
+                      운영 {siteMigration.current.active} · 준공 {siteMigration.current.completed}
+                    </strong>
+                  </div>
+                  <span className="site-migrate-arrow">→</span>
+                  <div>
+                    <span className="site-migrate-label">정비 후</span>
+                    <strong>
+                      운영 {siteMigration.after.active} · 준공 {siteMigration.after.completed}
+                    </strong>
+                  </div>
+                </div>
+
+                {siteMigration.changes.length === 0 ? (
+                  <div className="backup-notice is-ok">
+                    ✅ 빠진 현장이나 상태가 어긋난 현장이 없습니다.
+                  </div>
+                ) : (
+                  <>
+                    <h3 className="site-migrate-subtitle">
+                      바뀌는 항목 {siteMigration.changes.length}건
+                    </h3>
+                    <ul className="site-migrate-list">
+                      {siteMigration.changes.map(change => (
+                        <li key={`${change.kind}-${change.id}`}>
+                          <span className={`site-migrate-kind ${change.kind}`}>
+                            {change.kind === 'add-active' && '운영 추가'}
+                            {change.kind === 'add-completed' && '준공 추가'}
+                            {change.kind === 'move-to-completed' && '준공 이동'}
+                            {change.kind === 'rename' && '이름 정정'}
+                          </span>
+                          <span className="site-migrate-desc">
+                            {change.kind === 'rename' && change.before ? (
+                              <>
+                                {change.before} → <strong>{change.after}</strong>
+                              </>
+                            ) : (
+                              change.label
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+
+                {siteMigration.renameAvailable.length > 0 && (
+                  <div className="site-migrate-rename">
+                    <strong>이름 표기만 다른 현장 {siteMigration.renameAvailable.length}곳</strong>
+                    <p>
+                      기본 정비에서는 <strong>건드리지 않습니다.</strong> 필요하면 아래 「이름까지
+                      정정」으로 함께 맞출 수 있습니다.
+                    </p>
+                    <ul>
+                      {siteMigration.renameAvailable.map(item => (
+                        <li key={item.id}>
+                          {item.id}. {item.before} → <strong>{item.after}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {siteMigration.unknown.length > 0 && (
+                  <div className="site-migrate-unknown">
+                    <strong>표준 목록에 없는 현장 {siteMigration.unknown.length}곳</strong>
+                    <p>아래 현장은 그대로 둡니다. (지우거나 이름을 바꾸지 않습니다)</p>
+                    <ul>
+                      {siteMigration.unknown.map(item => (
+                        <li key={item.id}>
+                          {item.id}. {item.name}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="site-migrate-caution">
+                  <strong>안전 원칙</strong>
+                  <ul>
+                    <li>기존 현장은 지우지 않습니다.</li>
+                    <li>이미 쓰고 있는 번호는 건드리지 않습니다.</li>
+                    <li>실행 결과는 감사 로그에 남습니다.</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="modal-actions">
+                <button className="btn btn-secondary" onClick={() => setSiteMigrationOpen(false)}>
+                  취소
+                </button>
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => handleApplySiteMigration(true)}
+                  disabled={
+                    siteMigration.changes.length === 0 &&
+                    siteMigration.renameAvailable.length === 0
+                  }
+                  title="빠진 현장을 채우고 이름 표기까지 표준으로 맞춥니다."
+                >
+                  빠진 현장 + 이름 정정
+                </button>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => handleApplySiteMigration(false)}
+                  disabled={siteMigration.changes.length === 0}
+                >
+                  빠진 현장만 채우기
                 </button>
               </div>
             </div>
