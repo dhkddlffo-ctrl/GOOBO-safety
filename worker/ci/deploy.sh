@@ -144,14 +144,24 @@ TOKEN="$(clean_token "$RAW_TOKEN")"
 if [ -z "$TOKEN" ]; then
   say "토큰을 읽었지만 쓸 수 있는 형태가 아닙니다. (값은 출력하지 않습니다)"
   say "  원본 길이: $(printf '%s' "$RAW_TOKEN" | wc -c | tr -d ' ')바이트"
-  say "  토큰은 보통 영문·숫자 40자 안팎입니다. 복사가 잘렸는지 확인해 주세요."
+  say "  Cloudflare API 토큰은 cfut_ 로 시작하는 53자입니다. 복사가 잘렸는지 확인해 주세요."
   exit 1
 fi
 
 export CLOUDFLARE_API_TOKEN="$TOKEN"
 say "토큰 확인: ${#TOKEN}자 (가져온 곳: $TOKEN_SOURCE)"
+# 토큰 값 자체는 절대 찍지 않습니다. 접두사 여부만 알려 줍니다.
+case "$TOKEN" in
+  cfut_*) say "  접두사: cfut_ (정상)" ;;
+  *) say "  ⚠️ 접두사가 cfut_ 가 아닙니다. Cloudflare API 토큰이 맞는지 확인해 주세요." ;;
+esac
 if [ "$TOKEN" != "$RAW_TOKEN" ]; then
   say "  붙여넣기 과정의 공백·따옴표·줄바꿈·보이지 않는 문자를 제거했습니다."
+fi
+# 실제 토큰은 cfut_ + 48자 = 53자입니다. 길이가 다르면 복사 사고를 의심합니다.
+if [ "${#TOKEN}" -ne 53 ]; then
+  say "  ⚠️ 길이가 53자가 아닙니다. 실제 토큰은 cfut_ + 48자 = 53자입니다."
+  say "     붙여넣기가 잘렸거나, 다른 값(계정 ID 등)이 섞였을 수 있습니다."
 fi
 
 # 계정 ID 는 선택입니다. 없으면 토큰에 연결된 계정을 자동으로 씁니다.
