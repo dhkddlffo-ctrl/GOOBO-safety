@@ -95,7 +95,14 @@ npx wrangler dev -c worker/wrangler.toml --port 8787 --local
 
 ### A. GitHub Actions (토큰을 채팅·샌드박스에 넣지 않는 방법) — 권장
 
-워크플로 파일: **`.github/workflows/deploy.yml`** (수동 실행 전용, `workflow_dispatch`)
+워크플로 파일: **`.github/workflows/main.yml`** (수동 실행 전용, `workflow_dispatch`)
+
+저장소 기본 브랜치는 **`main`** 이고, 앱 코드와 이 워크플로가 모두 `main` 에 있습니다.
+(예전 `master` 브랜치는 `main` 에 병합되어 그대로 포함되어 있습니다.)
+
+> `worker/deploy-workflow.yml` 은 **같은 내용의 복사본**입니다.
+> GitHub 앱 권한으로는 `.github/workflows/` 를 직접 고칠 수 없어서,
+> 워크플로를 수정해야 할 때 이 파일을 고쳐 GitHub 웹에서 붙여넣는 용도로 둡니다.
 
 1. 저장소 → **Settings > Secrets and variables > Actions** 에서 비밀값 1개를 추가합니다.
 
