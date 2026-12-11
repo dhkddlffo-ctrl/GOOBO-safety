@@ -1,0 +1,1553 @@
+.site-detail-page {
+  min-height: 100vh;
+  background: var(--canvas, #f6f7f9);
+  padding: 1.5rem 0 4rem;
+}
+
+.site-detail-page .container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+/* ---------------- 헤더 ---------------- */
+.sd-header {
+  background: white;
+  border-radius: 1rem;
+  padding: 1.5rem 1.75rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+  margin-bottom: 1.25rem;
+}
+
+.sd-back {
+  background: #f3f4f6;
+  border: none;
+  padding: 0.4375rem 0.875rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  color: #4b5563;
+  cursor: pointer;
+  margin-bottom: 1rem;
+  transition: all 0.2s;
+}
+
+.sd-back:hover {
+  background: #e5e7eb;
+  transform: translateX(-3px);
+}
+
+.sd-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sd-title-row h1 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.3;
+}
+
+.sd-status-badge {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #065f46;
+  background: #d1fae5;
+  padding: 0.1875rem 0.5625rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.sd-location {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: #6b7280;
+  font-size: 0.9375rem;
+  margin-top: 0.375rem;
+}
+
+.sd-location svg {
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+.sd-header-stats {
+  display: flex;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.sd-hstat {
+  flex: 1;
+  min-width: 100px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  text-align: center;
+}
+
+.sd-hstat-value {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #2563eb;
+  line-height: 1.2;
+}
+
+.sd-hstat-label {
+  display: block;
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin-top: 0.125rem;
+}
+
+/* ---------------- 탭 ---------------- */
+.sd-tabs {
+  display: flex;
+  gap: 0.5rem;
+  background: white;
+  padding: 0.4375rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  margin-bottom: 1.25rem;
+  overflow-x: auto;
+}
+
+.sd-tab {
+  flex: 1;
+  min-width: max-content;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.625rem 1rem;
+  background: transparent;
+  border: none;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #6b7280;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.sd-tab:hover {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.sd-tab.active {
+  background: #2563eb;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+}
+
+.sd-tab-count {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.08);
+  padding: 0.0625rem 0.375rem;
+  border-radius: 999px;
+}
+
+.sd-tab.active .sd-tab-count {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* ---------------- 현장 바로가기 (홈 카드에서 이관) ---------------- */
+.sd-quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin-bottom: 1.25rem;
+}
+
+.sd-quick-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.6875rem;
+  text-align: left;
+  padding: 0.75rem 0.875rem;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.625rem;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+
+.sd-quick-btn:hover {
+  border-color: #c7d2e0;
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.07);
+  transform: translateY(-1px);
+}
+
+.sd-quick-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  flex-shrink: 0;
+  border-radius: 7px;
+  border: 1px solid transparent;
+}
+
+.sd-quick-btn.is-blue .sd-quick-icon {
+  background: #eff6ff;
+  border-color: #dbeafe;
+  color: #2563eb;
+}
+
+.sd-quick-btn.is-red .sd-quick-icon {
+  background: #fef2f2;
+  border-color: #fde2e2;
+  color: #dc2626;
+}
+
+.sd-quick-btn.is-amber .sd-quick-icon {
+  background: #fffbeb;
+  border-color: #fceec5;
+  color: #b45309;
+}
+
+.sd-quick-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 0.0625rem;
+}
+
+.sd-quick-body strong {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.01em;
+}
+
+.sd-quick-body span {
+  font-size: 0.6875rem;
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sd-quick-count {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #374151;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 패널 ---------------- */
+.sd-panel {
+  background: white;
+  border-radius: 1rem;
+  padding: 1.5rem 1.75rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+}
+
+.sd-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.sd-panel-head h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.sd-panel-sub {
+  font-size: 0.8125rem;
+  color: #6b7280;
+  margin-top: 0.1875rem;
+}
+
+.sd-edit-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-sm {
+  padding: 0.5rem 0.875rem;
+  font-size: 0.8125rem;
+  border-radius: 0.5rem;
+}
+
+/* ---------------- 현장정보 ---------------- */
+.sd-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.sd-info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+  border: 1px solid #f3f4f6;
+}
+
+.sd-info-label {
+  font-size: 0.8125rem;
+  color: #6b7280;
+  flex-shrink: 0;
+}
+
+.sd-info-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1f2937;
+  text-align: right;
+  word-break: break-all;
+}
+
+.sd-info-value.empty {
+  color: #d1d5db;
+  font-weight: 400;
+}
+
+.sd-progress-wrap {
+  background: #f9fafb;
+  border-radius: 0.625rem;
+  padding: 1rem 1.125rem;
+  margin-bottom: 1rem;
+}
+
+.sd-progress-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+  color: #4b5563;
+  margin-bottom: 0.5rem;
+}
+
+.sd-progress-head strong {
+  color: #2563eb;
+  font-size: 0.9375rem;
+}
+
+.sd-progress-bar {
+  height: 10px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.sd-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6, #2563eb);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.sd-notes {
+  background: #fffbeb;
+  border-left: 4px solid #f59e0b;
+  border-radius: 0.5rem;
+  padding: 0.875rem 1rem;
+}
+
+.sd-notes strong {
+  font-size: 0.8125rem;
+  color: #92400e;
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.sd-notes p {
+  font-size: 0.875rem;
+  color: #78350f;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.sd-updated {
+  margin-top: 1rem;
+  font-size: 0.75rem;
+  color: #9ca3af;
+  text-align: right;
+}
+
+/* ---------------- 계약금액 · 계약서 ---------------- */
+.sd-amounts,
+.sd-contracts {
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.875rem;
+  background: #f9fafb;
+  border: 1px solid #f3f4f6;
+  border-radius: 0.625rem;
+}
+
+.sd-amounts-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.sd-amounts-head strong {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #374151;
+}
+
+.sd-amounts-sub {
+  font-size: 0.6875rem;
+  color: #9ca3af;
+}
+
+.sd-amounts-empty {
+  font-size: 0.8125rem;
+  color: #9ca3af;
+}
+
+.sd-amounts-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+}
+
+.sd-amounts-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.375rem 0.625rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-left: 3px solid #0c2a4d;
+  border-radius: 0.375rem;
+}
+
+.sd-amounts-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #0c2a4d;
+  flex-shrink: 0;
+}
+
+.sd-amounts-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1f2937;
+  text-align: right;
+  word-break: break-all;
+}
+
+.sd-amounts-value.empty {
+  color: #d1d5db;
+  font-weight: 400;
+}
+
+/* 담당자(관리자) 정보 — 현장 기본정보 안에 자동 반영 */
+.sd-contact-grid {
+  margin-top: 0.25rem;
+}
+
+.sd-contact-hint {
+  margin-top: -0.5rem;
+  margin-bottom: 1rem;
+  font-size: 0.6875rem;
+  color: #9ca3af;
+}
+
+/* 계약금액 편집기 */
+.sd-field-hint {
+  margin-bottom: 0.375rem;
+  font-size: 0.6875rem;
+  color: #9ca3af;
+  line-height: 1.5;
+}
+
+.sd-amount-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.625rem;
+  background: #f9fafb;
+  border: 1px solid #f3f4f6;
+  border-radius: 0.625rem;
+}
+
+.sd-amount-editor-empty {
+  font-size: 0.8125rem;
+  color: #9ca3af;
+}
+
+.sd-amount-editor-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.sd-amount-editor-row input {
+  min-width: 0;
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-family: inherit;
+  background: #fff;
+  color: #1f2937;
+}
+
+.sd-amount-editor-row input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.sd-amount-editor-label {
+  flex: 0 0 32%;
+}
+
+.sd-amount-editor-value {
+  flex: 1 1 auto;
+}
+
+.sd-amount-editor-del {
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.375rem;
+  background: #fff;
+  color: #9ca3af;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.sd-amount-editor-del:hover {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.sd-amount-editor-add {
+  align-self: flex-start;
+  margin-top: 0.125rem;
+  padding: 0.4375rem 0.75rem;
+  border: 1px dashed #93c5fd;
+  border-radius: 0.5rem;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.sd-amount-editor-add:hover {
+  background: #dbeafe;
+  border-color: #60a5fa;
+}
+
+/* 계약서 편집기 */
+.sd-contract-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  background: #f9fafb;
+  border: 1px solid #f3f4f6;
+  border-radius: 0.625rem;
+}
+
+.sd-manager-hint {
+  padding: 0.625rem 0.75rem;
+  background: #eff6ff;
+  border-left: 3px solid #2563eb;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  color: #1e40af;
+  line-height: 1.6;
+}
+
+/* ---------------- 편집 폼 ---------------- */
+.sd-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.sd-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.875rem;
+}
+
+.sd-field label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.3125rem;
+}
+
+.sd-field input[type='text'],
+.sd-field input[type='tel'],
+.sd-field input[type='number'],
+.sd-field input[type='date'],
+.sd-field select,
+.sd-field textarea {
+  width: 100%;
+  padding: 0.5625rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-family: inherit;
+  background: #fff;
+  color: #1f2937;
+  transition: all 0.2s;
+}
+
+.sd-field input:focus,
+.sd-field textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.sd-field textarea {
+  resize: vertical;
+  min-height: 70px;
+}
+
+/* ---------------- 문서보관함 탭 ---------------- */
+.sd-panel-docs {
+  padding-bottom: 1.75rem;
+}
+
+.sd-cat-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  padding: 0.75rem;
+  background: #f9fafb;
+  border-radius: 0.625rem;
+}
+
+.sd-cat-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  color: #4b5563;
+}
+
+.sd-cat-chip-icon {
+  font-size: 0.8125rem;
+}
+
+.sd-cat-chip-name {
+  font-weight: 500;
+}
+
+.sd-cat-chip-count {
+  font-weight: 700;
+  color: #2563eb;
+  background: #eff6ff;
+  padding: 0 0.3125rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+}
+
+/* ---------------- 안전활동 탭 ---------------- */
+.sd-activity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.875rem;
+  margin-bottom: 1.5rem;
+}
+
+.sd-activity-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 1.25rem 1rem;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.sd-activity-card:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.12);
+}
+
+.sd-activity-icon {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.sd-activity-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #1f2937;
+  line-height: 1.2;
+}
+
+.sd-activity-label {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.sd-activity-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sd-link-btn {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.sd-link-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+  transform: translateX(4px);
+}
+
+/* ---------------- 관리자(안전인력) ---------------- */
+.sd-staff-section {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.sd-staff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.sd-staff-head h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.sd-staff-sub {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  margin-top: 0.1875rem;
+}
+
+.sd-staff-empty,
+.sd-staff-none {
+  font-size: 0.8125rem;
+  color: #9ca3af;
+  padding: 0.75rem 0.875rem;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+}
+
+.sd-staff-none {
+  padding: 0.5rem 0.75rem;
+  font-style: italic;
+}
+
+.sd-staff-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.sd-staff-group {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.sd-staff-group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5625rem 0.875rem;
+  background: #f3f4f6;
+}
+
+.sd-staff-role {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.sd-staff-count {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #2563eb;
+  background: #eff6ff;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 999px;
+}
+
+.sd-staff-add-inline {
+  margin-left: auto;
+  width: 1.625rem;
+  height: 1.625rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  border-radius: 0.375rem;
+  color: #2563eb;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.sd-staff-add-inline:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.sd-staff-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0.875rem;
+  border-top: 1px solid #f3f4f6;
+}
+
+.sd-staff-main {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  min-width: 180px;
+}
+
+.sd-staff-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.sd-staff-phone {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.sd-staff-badge {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.sd-staff-badge.on {
+  color: #065f46;
+  background: #d1fae5;
+}
+
+.sd-staff-badge.off {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.sd-staff-dates {
+  display: flex;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+}
+
+.sd-staff-date {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.sd-staff-date strong {
+  color: #4b5563;
+  font-weight: 600;
+}
+
+.sd-staff-note {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  color: #6b7280;
+  background: #f9fafb;
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.625rem;
+}
+
+/* 직무교육 D-day 배지(.sd-dd*)는 관리자 대시보드에서도 사용하므로
+   index.css 에 공용으로 정의되어 있습니다. */
+
+/* 만료·미입력 인력 행은 좌측 색 띠로 구분 */
+.sd-staff-row.is-expired {
+  background: #fffafa;
+  box-shadow: inset 3px 0 0 #dc2626;
+}
+
+.sd-staff-row.is-soon {
+  box-shadow: inset 3px 0 0 #f59e0b;
+}
+
+.sd-staff-row.is-missing {
+  box-shadow: inset 3px 0 0 #94a3b8;
+}
+
+/* ---------- 요약 배너 ---------- */
+.sd-dd-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.6875rem 0.875rem;
+  margin-bottom: 0.625rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 0.625rem;
+}
+
+.sd-dd-summary.is-warn {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.sd-dd-summary-icon {
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  flex-shrink: 0;
+}
+
+.sd-dd-summary-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.sd-dd-summary-body strong {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #7f1d1d;
+}
+
+.sd-dd-summary.is-warn .sd-dd-summary-body strong {
+  color: #92400e;
+}
+
+.sd-dd-summary-detail {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+@media (max-width: 640px) {
+  .sd-dd-summary {
+    flex-direction: row;
+  }
+}
+
+.sd-staff-actions {
+  display: flex;
+  gap: 0.375rem;
+  margin-left: auto;
+}
+
+.sd-staff-btn {
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  border-radius: 0.375rem;
+  color: #374151;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+
+.sd-staff-btn:hover {
+  background: #f3f4f6;
+  border-color: #9ca3af;
+}
+
+.sd-staff-btn.danger {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.sd-staff-btn.danger:hover {
+  background: #fef2f2;
+  border-color: #f87171;
+}
+
+/* ---------------- 관리자 추가/수정 모달 ---------------- */
+.sd-staff-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+}
+
+.sd-staff-modal {
+  background: #fff;
+  border-radius: 0.875rem;
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+}
+
+.sd-staff-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.sd-staff-modal-head h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.sd-staff-modal-close {
+  background: none;
+  border: none;
+  font-size: 1rem;
+  color: #9ca3af;
+  cursor: pointer;
+  padding: 0.25rem 0.375rem;
+  border-radius: 0.375rem;
+  transition: all 0.2s;
+}
+
+.sd-staff-modal-close:hover {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.sd-staff-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+
+.sd-staff-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #374151;
+  cursor: pointer;
+}
+
+.sd-staff-check input[type='checkbox'] {
+  width: 1.0625rem;
+  height: 1.0625rem;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.sd-staff-error {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #b91c1c;
+  background: #fef2f2;
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.sd-staff-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.875rem 1.25rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+/* ---------------- 증빙자료 (지정서 · 교육이수증) ---------------- */
+.sd-doc-block {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.625rem;
+  background: #f9fafb;
+  padding: 0.75rem 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.sd-doc-block-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.sd-doc-block-head strong {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.sd-doc-block-sub {
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: #6b7280;
+}
+
+.sd-doc-kind {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.sd-doc-kind-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sd-doc-kind-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #374151;
+}
+
+.sd-doc-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding: 0 0.25rem;
+  font-size: 0.625rem;
+  font-weight: 800;
+  color: #64748b;
+  background: #f1f5f9;
+  border-radius: 999px;
+}
+
+.sd-doc-count.on {
+  color: #fff;
+  background: #2563eb;
+}
+
+/* 숨겨진 파일 입력을 라벨로 감싸 버튼처럼 사용 */
+.sd-doc-add {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.5625rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s;
+}
+
+.sd-doc-add:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.sd-doc-add input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.sd-doc-add.is-busy {
+  color: #94a3b8;
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  cursor: progress;
+}
+
+.sd-doc-empty {
+  font-size: 0.6875rem;
+  color: #9ca3af;
+  font-style: italic;
+  padding: 0.125rem 0;
+}
+
+.sd-doc-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  margin: 0;
+  padding: 0;
+}
+
+.sd-doc-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.3125rem 0.4375rem;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+  border-radius: 0.375rem;
+}
+
+.sd-doc-icon {
+  flex-shrink: 0;
+  font-size: 0.9375rem;
+  line-height: 1;
+}
+
+.sd-doc-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.sd-doc-name {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #1f2937;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sd-doc-meta {
+  font-size: 0.625rem;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-doc-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.1875rem;
+  flex-shrink: 0;
+}
+
+.sd-doc-btn {
+  padding: 0.1875rem 0.4375rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  font-family: inherit;
+  color: #374151;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 0.3125rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s;
+}
+
+.sd-doc-btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.sd-doc-btn.danger {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.sd-doc-btn.danger:hover {
+  background: #fef2f2;
+  border-color: #f87171;
+}
+
+/* 목록 행에 표시하는 증빙자료 칩 */
+.sd-staff-docs {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3125rem;
+}
+
+.sd-staff-docs-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.sd-staff-doc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.0625rem 0.25rem 0.0625rem 0.4375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #1e40af;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+}
+
+.sd-staff-doc-open {
+  padding: 0.0625rem 0.3125rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  font-family: inherit;
+  color: #1d4ed8;
+  background: #fff;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.sd-staff-doc-open:hover {
+  background: #dbeafe;
+}
+
+/* ---------------- 증빙자료 미리보기 ---------------- */
+.sd-doc-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1100;
+}
+
+.sd-doc-preview {
+  background: #fff;
+  border-radius: 0.875rem;
+  width: 100%;
+  max-width: 960px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.sd-doc-preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.sd-doc-preview-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.sd-doc-preview-title strong {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #111827;
+  word-break: break-all;
+}
+
+.sd-doc-preview-kind {
+  padding: 0.0625rem 0.4375rem;
+  font-size: 0.625rem;
+  font-weight: 800;
+  color: #fff;
+  background: #2563eb;
+  border-radius: 0.25rem;
+}
+
+.sd-doc-preview-owner {
+  font-size: 0.6875rem;
+  color: #6b7280;
+}
+
+.sd-doc-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+}
+
+.sd-doc-preview-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+}
+
+.sd-doc-preview-img {
+  max-width: 100%;
+  max-height: 78vh;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.sd-doc-preview-pdf {
+  width: 100%;
+  height: 78vh;
+  border: none;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+/* ---------------- 현장 없음 ---------------- */
+.sd-not-found {
+  background: white;
+  border-radius: 1rem;
+  padding: 3.5rem 2rem;
+  text-align: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+  margin-top: 2rem;
+}
+
+.sd-not-found-icon {
+  font-size: 3.5rem;
+  margin-bottom: 1rem;
+  opacity: 0.7;
+}
+
+.sd-not-found h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #374151;
+  margin-bottom: 0.5rem;
+}
+
+.sd-not-found p {
+  color: #6b7280;
+  font-size: 0.9375rem;
+  margin-bottom: 1.5rem;
+}
+
+/* ---------------- 반응형 ---------------- */
+@media (max-width: 768px) {
+  .site-detail-page {
+    padding: 1rem 0 3rem;
+  }
+
+  .sd-header {
+    padding: 1.125rem 1.25rem;
+  }
+
+  .sd-title-row h1 {
+    font-size: 1.125rem;
+  }
+
+  .sd-panel {
+    padding: 1.125rem 1rem;
+  }
+
+  .sd-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sd-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .sd-tab {
+    font-size: 0.8125rem;
+    padding: 0.5625rem 0.75rem;
+  }
+
+  .sd-activity-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .sd-info-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .sd-info-value {
+    text-align: left;
+  }
+}

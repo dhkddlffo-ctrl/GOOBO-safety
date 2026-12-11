@@ -1,0 +1,437 @@
+/* ================================================================
+   경영자검토 보고서 — A4 세로
+   AccidentReviewReport.tsx 전용
+   ================================================================ */
+
+.accident-review-portal {
+  position: relative;
+  z-index: 3000;
+}
+
+.rv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.62);
+}
+
+/* ---------------- 툴바 ---------------- */
+.rv-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  background: #111827;
+  color: #f9fafb;
+}
+
+.rv-toolbar-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.rv-toolbar-pages {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: #9ca3af;
+}
+
+.rv-toolbar-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.rv-btn {
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rv-btn-primary {
+  background: #2563eb;
+  color: #fff;
+}
+
+.rv-btn-primary:hover {
+  background: #1d4ed8;
+}
+
+.rv-btn-ghost {
+  background: transparent;
+  border-color: #4b5563;
+  color: #e5e7eb;
+}
+
+.rv-btn-ghost:hover {
+  background: #1f2937;
+}
+
+/* ---------------- 스크롤 영역 ---------------- */
+.rv-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.25rem 1rem 2.5rem;
+}
+
+/* ---------------- 용지 ---------------- */
+.rv-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  box-sizing: border-box;
+  padding: 13mm 13mm 9mm;
+  background: #fff;
+  color: #111827;
+  font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 9pt;
+  line-height: 1.4;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+}
+
+.rv-doc-tag {
+  display: inline-block;
+  align-self: flex-start;
+  margin-bottom: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.75rem;
+  background: #eef2f7;
+  color: #64748b;
+  font-size: 7.5pt;
+  font-weight: 700;
+}
+
+/* ---------------- 표제 ---------------- */
+.rv-titlebar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #111827;
+}
+
+.rv-title {
+  font-size: 17pt;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+  line-height: 1.2;
+}
+
+.rv-title-sub {
+  font-size: 9pt;
+  color: #374151;
+}
+
+.rv-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  font-size: 7.5pt;
+  color: #6b7280;
+}
+
+/* ---------------- 섹션 ---------------- */
+.rv-section {
+  margin-top: 0.7rem;
+}
+
+.rv-section-title {
+  margin: 0 0 0.3rem;
+  font-size: 9.5pt;
+  font-weight: 700;
+  color: #0c2a4d;
+  padding-left: 0.35rem;
+  border-left: 3px solid #0c2a4d;
+  line-height: 1.2;
+}
+
+/* ---------------- 표 공통 ---------------- */
+.rv-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 8.5pt;
+}
+
+.rv-table th,
+.rv-table td {
+  border: 1px solid #9ca3af;
+  padding: 0.2rem 0.35rem;
+  vertical-align: middle;
+  word-break: break-all;
+}
+
+.rv-table thead th {
+  background: #f3f4f6;
+  font-weight: 700;
+  text-align: center;
+}
+
+.rv-table tbody th {
+  background: #f9fafb;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.rv-center {
+  text-align: center;
+}
+
+.rv-left {
+  text-align: left;
+}
+
+.rv-strong {
+  font-weight: 700;
+}
+
+.rv-empty {
+  color: #9ca3af;
+}
+
+.rv-done {
+  color: #047857;
+  font-weight: 700;
+}
+
+/* 표별 행 높이 */
+.rv-table-summary td {
+  height: 6.5mm;
+}
+
+.rv-table-rate td {
+  height: 6.5mm;
+}
+
+.rv-table-dist td {
+  height: 6mm;
+  font-size: 8pt;
+}
+
+.rv-table-review th,
+.rv-table-review td {
+  height: 6mm;
+}
+
+.rv-table-opinion td {
+  height: 6mm;
+  font-size: 8pt;
+}
+
+/* ---------------- 사례별 목록 ---------------- */
+.rv-list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid #111827;
+  margin-bottom: 0.5rem;
+}
+
+.rv-list-title {
+  margin: 0;
+  font-size: 12pt;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.rv-list-sub {
+  font-size: 8pt;
+  color: #4b5563;
+}
+
+.rv-table-cases {
+  font-size: 7.5pt;
+}
+
+.rv-table-cases th,
+.rv-table-cases td {
+  padding: 0.18rem 0.25rem;
+  height: 6.5mm;
+  line-height: 1.3;
+}
+
+.rv-list-foot {
+  margin: 0.5rem 0 0;
+  font-size: 7.5pt;
+  color: #6b7280;
+}
+
+/* ---------------- 서명란 ---------------- */
+.rv-sign {
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+.rv-sign-text {
+  margin: 0;
+  text-align: center;
+  font-size: 9pt;
+  line-height: 1.6;
+}
+
+.rv-sign-date {
+  margin: 0.35rem 0 0.75rem;
+  text-align: center;
+  font-size: 10pt;
+  font-weight: 700;
+}
+
+.rv-sign-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.rv-sign-table th {
+  border: 1px solid #9ca3af;
+  background: #f3f4f6;
+  padding: 0.2rem 0.2rem;
+  font-size: 8pt;
+  font-weight: 700;
+  text-align: center;
+}
+
+.rv-sign-table td {
+  border: 1px solid #9ca3af;
+  height: 16mm;
+  padding: 0.2rem;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.rv-sign-line {
+  font-size: 7pt;
+  color: #9ca3af;
+}
+
+/* ---------------- 안내 문구 ---------------- */
+.rv-note {
+  margin: 0.3rem 0 0;
+  font-size: 7.5pt;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+/* ---------------- 양식 푸터 ---------------- */
+.rv-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid #d1d5db;
+  font-size: 7pt;
+  color: #6b7280;
+}
+
+.rv-form-company {
+  letter-spacing: 0.2em;
+  font-weight: 700;
+}
+
+/* ================================================================
+   인쇄
+   ⚠️ 전역 @page 는 만들지 않습니다. (사고보고서·보험가입자의견서의
+      전역/명명 페이지 설정과 충돌)
+   ================================================================ */
+@page accident-review-page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  body:has(.accident-review-portal) #root {
+    display: none !important;
+  }
+
+  .accident-review-portal {
+    display: block !important;
+  }
+
+  .rv-overlay {
+    position: static !important;
+    background: none !important;
+    display: block !important;
+    overflow: visible !important;
+  }
+
+  .rv-toolbar {
+    display: none !important;
+  }
+
+  .rv-scroll {
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  .rv-sheet {
+    width: auto !important;
+    min-height: 272mm !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    page: accident-review-page;
+    /* ⚠️ break-inside: avoid 는 내용이 한 장을 넘길 때 뒷부분을 잘라냅니다. */
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .rv-sheet + .rv-sheet {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .rv-doc-tag {
+    display: none !important;
+  }
+
+  .rv-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+/* ---------------- 반응형 (화면 미리보기) ---------------- */
+@media (max-width: 900px) {
+  .rv-scroll {
+    padding: 0.75rem 0.5rem 2rem;
+    align-items: stretch;
+  }
+
+  .rv-sheet {
+    width: 100%;
+    min-height: 0;
+    padding: 1rem;
+  }
+
+  .rv-title {
+    font-size: 14pt;
+  }
+}

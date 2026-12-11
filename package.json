@@ -1,0 +1,33 @@
+{
+  "name": "webapp",
+  "version": "1.0.0",
+  "description": "구보공영",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\" \"*.{json,md}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css,json}\"",
+    "baseline": "node tools/print-baseline/capture.mjs",
+    "baseline:win": "node tools/print-baseline/capture.mjs --no-pin-font --out=docs/print-baseline-win",
+    "baseline:verify": "node tools/print-baseline/verify.mjs",
+    "baseline:verify:win": "node tools/print-baseline/verify.mjs --out=docs/print-baseline-win"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@types/react": "^19.2.9",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.2",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261209.1",
+    "prettier": "^3.10.1"
+  }
+}

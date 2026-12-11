@@ -1,0 +1,318 @@
+.accident-case-page {
+  min-height: 100vh;
+  background: var(--canvas);
+  padding: 2rem 0 4rem;
+}
+
+.accident-case-page .container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.accident-case-page .page-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  margin-bottom: 1.75rem;
+  position: relative;
+}
+
+.accident-case-page .back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  position: static;
+  margin-left: -0.5rem;
+  margin-bottom: 0.625rem;
+  padding: 0.25rem 0.5rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--mute);
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.accident-case-page .back-button:hover {
+  background: var(--surface);
+  border-color: var(--line2);
+  color: var(--ink);
+  transform: none;
+}
+
+.accident-case-page .page-header h1 {
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.accident-case-page .page-header p {
+  margin-top: 0.4375rem;
+  color: var(--mute);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.accident-form {
+  background: white;
+  border-radius: 1rem;
+  padding: 2rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.accident-form .form-group {
+  margin-bottom: 1.5rem;
+}
+
+.accident-form .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.accident-form label {
+  display: block;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.accident-form input,
+.accident-form select,
+.accident-form textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.9375rem;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.accident-form input:focus,
+.accident-form select:focus,
+.accident-form textarea:focus {
+  outline: none;
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+.accident-form textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.accident-form select {
+  cursor: pointer;
+  background-color: white;
+}
+
+/* 입력 보조 안내 (피해자 입사일 → 근속기간 미리보기) */
+.accident-form .field-hint {
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+  color: #6b7280;
+  line-height: 1.45;
+}
+
+.accident-form input[type='date'] {
+  cursor: pointer;
+}
+
+/* 폼 액션 */
+.form-actions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.form-actions button {
+  flex: 1;
+}
+
+/* 버튼 */
+.btn {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-primary {
+  background: #ef4444;
+  color: white;
+}
+
+.btn-primary:hover {
+  background: #dc2626;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.btn-secondary {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.btn-secondary:hover {
+  background: #e5e7eb;
+}
+
+/* 안내사항 */
+.info-box {
+  background: #f0f9ff;
+  border-left: 4px solid #3b82f6;
+  padding: 1.5rem;
+  border-radius: 0.5rem;
+  margin-top: 2rem;
+}
+
+.info-box h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e40af;
+  margin-bottom: 0.75rem;
+}
+
+.info-box ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.info-box li {
+  padding: 0.5rem 0;
+  color: #1e40af;
+  font-size: 0.9375rem;
+}
+
+.info-box li::before {
+  content: '•';
+  margin-right: 0.5rem;
+  color: #3b82f6;
+}
+
+/* 성공 메시지 */
+.success-message {
+  background: white;
+  border-radius: 1rem;
+  padding: 3rem 2rem;
+  text-align: center;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.success-icon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+}
+
+.success-message h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin-bottom: 1rem;
+}
+
+.success-message p {
+  color: #6b7280;
+  font-size: 1.125rem;
+  margin-bottom: 2rem;
+  line-height: 1.6;
+}
+
+.success-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.success-actions button {
+  min-width: 200px;
+}
+
+/* 반응형 */
+@media (max-width: 768px) {
+  .accident-case-page {
+    padding: 1rem 0;
+  }
+
+  .accident-case-page .page-header h1 {
+    font-size: 1.375rem;
+  }
+
+  .accident-form {
+    padding: 1.5rem;
+  }
+
+  .accident-form .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .success-actions {
+    flex-direction: column;
+  }
+
+  .success-actions button {
+    width: 100%;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 섹션 구분 (재해 상황 / 목격자 진술서 등)                             */
+/* ------------------------------------------------------------------ */
+.accident-form .form-section {
+  margin: 2rem 0 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  background: #fafbfc;
+}
+
+.accident-form .form-section-title {
+  font-size: 1.0625rem;
+  font-weight: 800;
+  color: #1f2937;
+  margin-bottom: 0.35rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.accident-form .form-section-desc {
+  margin: 0.4rem 0 0.9rem;
+  font-size: 0.8125rem;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+.accident-form .form-section > .form-group:last-child,
+.accident-form .form-section > .form-row:last-child {
+  margin-bottom: 0;
+}
+
+/* 피해자 상세는 4열 그리드 (데스크톱) */
+.accident-form .form-section .form-row,
+.accident-form .form-row-4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+}

@@ -1,0 +1,146 @@
+[
+  {
+    "file": "01-policy-a4.pdf",
+    "pageName": "safety-policy-page",
+    "label": "경영방침 A4 세로",
+    "expect": {
+      "w": 595.2755905511812,
+      "h": 841.8897637795277
+    },
+    "bytes": 122820,
+    "sha256": "41e499cab04b7e532ea9952206efa866837e7d916ee234170ecec3de79cac40a",
+    "pageErrors": []
+  },
+  {
+    "file": "02-policy-a3.pdf",
+    "pageName": "safety-policy-a3-page",
+    "label": "경영방침 A3 세로",
+    "expect": {
+      "w": 841.8897637795277,
+      "h": 1190.5511811023623
+    },
+    "bytes": 122790,
+    "sha256": "b43bf80fa049d57877891ae89ee1adae133f62a84e41d603d26259a9809f7d22",
+    "pageErrors": []
+  },
+  {
+    "file": "03-plan-a4.pdf",
+    "pageName": "safety-policy-plan-page",
+    "label": "세부추진계획표 A4 가로",
+    "expect": {
+      "w": 841.8897637795277,
+      "h": 595.2755905511812
+    },
+    "bytes": 186318,
+    "sha256": "1ff691700b307a17617079805228de964ef2a2adf21ce164c44d165a781f3d5c",
+    "pageErrors": []
+  },
+  {
+    "file": "04-plan-a3.pdf",
+    "pageName": "safety-policy-plan-a3-page",
+    "label": "세부추진계획표 A3 가로",
+    "expect": {
+      "w": 1190.5511811023623,
+      "h": 841.8897637795277
+    },
+    "bytes": 186654,
+    "sha256": "6a335ff98ff48b06532b3dce6b0c785df011db4fce8afb7bea81a5ac5f2bd8f3",
+    "pageErrors": []
+  },
+  {
+    "file": "05-risk.pdf",
+    "pageName": "risk-assessment-page",
+    "label": "위험성평가표 A4 가로",
+    "expect": {
+      "w": 841.8897637795277,
+      "h": 595.2755905511812
+    },
+    "bytes": 237554,
+    "sha256": "24f45dd39dc4c84bcaf51bacf479e49db73336b36a9b3e84e2b1eccb35ebd957",
+    "pageErrors": []
+  },
+  {
+    "file": "06-accident-report.pdf",
+    "pageName": "accident-report-page",
+    "label": "사고보고서 A4 세로",
+    "expect": {
+      "w": 595.2755905511812,
+      "h": 841.8897637795277
+    },
+    "bytes": 339173,
+    "sha256": "d6d525e92ffb218821d6978dea87b7b58fc91f2156280b0663e32c2890a1bcb0",
+    "pageErrors": []
+  },
+  {
+    "file": "07-accident-review.pdf",
+    "pageName": "accident-review-page",
+    "label": "경영자검토 보고서 A4 세로",
+    "expect": {
+      "w": 595.2755905511812,
+      "h": 841.8897637795277
+    },
+    "bytes": 199062,
+    "sha256": "87255dd370b6f4e262622efe761f5c695412dbac5ffebcb9d9249f8b17b34622",
+    "pageErrors": []
+  },
+  {
+    "file": "08-disease-opinion.pdf",
+    "pageName": "disease-opinion-page",
+    "label": "보험가입자 의견서 A4 세로",
+    "expect": {
+      "w": 595.2755905511812,
+      "h": 841.8897637795277
+    },
+    "bytes": 263523,
+    "sha256": "b75b78ca5b743a5eecc578eb75cece52f90ab22cd1a96b6d921a9cd53a8d3792",
+    "pageErrors": []
+  },
+  {
+    "file": "09-high-grade.pdf",
+    "pageName": "high-grade-page",
+    "label": "상등급 관리 시트 A4 가로",
+    "expect": {
+      "w": 841.8897637795277,
+      "h": 595.2755905511812
+    },
+    "bytes": 137112,
+    "sha256": "30c285387f5c61b6aef3157e4c8df39c091179f7b3f7de8cdda28b50c10d3c9a",
+    "pageErrors": []
+  },
+  {
+    "file": "10-org-chart.pdf",
+    "pageName": "so-chart-page",
+    "label": "안전조직도 A4 가로",
+    "expect": {
+      "w": 841.8897637795277,
+      "h": 595.2755905511812
+    },
+    "bytes": 188997,
+    "sha256": "90ec27e7e1276ddf0ab95cc572698f886d5896740917dd20493abc27fa22ea03",
+    "pageErrors": []
+  },
+  {
+    "file": "11-report-portrait.pdf",
+    "pageName": "report-portrait-page",
+    "label": "보고서 마법사 세로(회의록)",
+    "expect": {
+      "w": 595.2755905511812,
+      "h": 841.8897637795277
+    },
+    "bytes": 110063,
+    "sha256": "afc8f06e766265e1ff0ac2f1bf95af2ee73eb1a02042854bdb026f49fc0a70c2",
+    "pageErrors": []
+  },
+  {
+    "file": "12-report-landscape.pdf",
+    "pageName": "report-landscape-page",
+    "label": "보고서 마법사 가로(공사 공정표)",
+    "expect": {
+      "w": 841.8897637795277,
+      "h": 595.2755905511812
+    },
+    "bytes": 107520,
+    "sha256": "d452cdcff52648a2306461af8cbeb1de1cf26c1d4f7db22567d71cfbd7c4ccf6",
+    "pageErrors": []
+  }
+]

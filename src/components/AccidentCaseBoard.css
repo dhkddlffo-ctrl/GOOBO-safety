@@ -1,0 +1,583 @@
+/* ================================================================
+   현장별 사고사례 게시판
+   (AccidentCaseBoard.tsx 전용)
+   ================================================================ */
+
+.acb {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+/* ---------------- 머리글 ---------------- */
+.acb-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+}
+
+.acb-head-text {
+  min-width: 0;
+}
+
+.acb-title {
+  margin: 0 0 0.375rem;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.acb-sub {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  color: #475569;
+}
+
+.acb-sub b {
+  color: #b45309;
+}
+
+.acb-head-right {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-shrink: 0;
+}
+
+.acb-count {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #334155;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 0.3125rem 0.75rem;
+  white-space: nowrap;
+}
+
+.acb-btn-write {
+  white-space: nowrap;
+}
+
+/* ---------------- 심각도 요약 ---------------- */
+.acb-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.875rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 0.5rem;
+}
+
+.acb-status-chip {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #b45309;
+  white-space: nowrap;
+}
+
+.acb-stat {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.acb-stat.is-death {
+  color: #fff;
+  background: #991b1b;
+}
+
+.acb-stat.is-heavy {
+  color: #b91c1c;
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+}
+
+.acb-stat.is-light {
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+}
+
+.acb-stat.is-none {
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+}
+
+/* 작성 유형(사고 / 질병) 요약 칩 */
+.acb-stat.is-accident {
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.acb-stat.is-disease {
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+}
+
+/* ---------------- 구분 열 (사고 / 질병) ---------------- */
+.acb-c-kind {
+  text-align: center;
+}
+
+.acb-kind-badge {
+  display: inline-block;
+  min-width: 2.375rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.acb-kind-badge.is-accident {
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.acb-kind-badge.is-disease {
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+}
+
+.acb-kind-sub {
+  display: block;
+  margin-top: 0.0625rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.acb-badge.is-disease {
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+}
+
+/* ---------------- 사업재해조사표 제출 현황 ---------------- */
+.acb-submit-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.875rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+}
+
+.acb-submit-chip {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.acb-submit-stat {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.acb-submit-stat.is-done {
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+}
+
+.acb-submit-stat.is-pending {
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.acb-submit-stat.is-na {
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+}
+
+/* 기한 임박·경과는 눈에 띄게 */
+.acb-submit-stat.is-urgent {
+  color: #fff;
+  background: #dc2626;
+  border: 1px solid #b91c1c;
+  animation: acb-urgent-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes acb-urgent-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0);
+  }
+}
+
+.acb-submit-note {
+  margin-left: auto;
+  font-size: 0.6875rem;
+  color: #94a3b8;
+}
+
+/* ---------------- 비어 있음 ---------------- */
+.acb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+  background: #f9fafb;
+  border: 1px dashed #d1d5db;
+  border-radius: 0.75rem;
+}
+
+.acb-empty-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #374151;
+}
+
+.acb-empty-sub {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #6b7280;
+  line-height: 1.7;
+}
+
+.acb-empty-sub b {
+  color: #b45309;
+}
+
+.acb-empty-btns {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 0.25rem;
+}
+
+.acb-empty-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #9ca3af;
+}
+
+/* ---------------- 목록 표 ---------------- */
+.acb-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.625rem;
+  background: #fff;
+}
+
+.acb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  table-layout: fixed;
+}
+
+.acb-table thead th {
+  padding: 0.625rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #334155;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.acb-row {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.acb-row:hover {
+  background: #f8fafc;
+}
+
+.acb-row td {
+  padding: 0.625rem 0.5rem;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.acb-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.acb-c-no {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.acb-c-date {
+  font-variant-numeric: tabular-nums;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.acb-c-type {
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.acb-c-sev {
+  text-align: center;
+}
+
+.acb-c-place,
+.acb-c-victim,
+.acb-c-result {
+  color: #334155;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acb-c-result {
+  text-align: center;
+}
+
+.acb-badge {
+  display: inline-block;
+  min-width: 2.25rem;
+  padding: 0.0625rem 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.acb-badge.is-death {
+  color: #fff;
+  background: #991b1b;
+}
+
+.acb-badge.is-heavy {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.acb-badge.is-light {
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.acb-badge.is-none {
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+}
+
+.acb-c-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+/* ---------------- 사업재해조사표 제출상태 + D-day (열) ---------------- */
+.acb-c-submit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1875rem;
+  white-space: nowrap;
+}
+
+.acb-submit-badge {
+  display: inline-block;
+  min-width: 3.25rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  text-align: center;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+}
+
+.acb-submit-badge.is-done {
+  color: #047857;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+
+.acb-submit-badge.is-na {
+  color: #6b7280;
+  background: #f3f4f6;
+  border-color: #d1d5db;
+}
+
+.acb-submit-badge.is-danger,
+.acb-submit-badge.is-expired {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+/* D-day 표기 — 남은 날짜에 따라 색상 경고 */
+.acb-dday {
+  display: inline-block;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 0.3125rem;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.acb-dday.is-far {
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+}
+
+.acb-dday.is-safe {
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.acb-dday.is-warn {
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fbbf24;
+}
+
+.acb-dday.is-danger {
+  color: #fff;
+  background: #dc2626;
+  border: 1px solid #b91c1c;
+  animation: acb-dday-blink 1.6s ease-in-out infinite;
+}
+
+.acb-dday.is-expired {
+  color: #fff;
+  background: #7f1d1d;
+  border: 1px solid #450a0a;
+}
+
+@keyframes acb-dday-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+/* 작은 버튼 (전역 btn 위에 크기만 축소) */
+.acb .btn-xs {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border-radius: 0.3125rem;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+}
+
+.acb .btn-xs:hover {
+  background: #f1f5f9;
+}
+
+.acb .acb-btn-del {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.acb .acb-btn-del:hover {
+  background: #fef2f2;
+}
+
+/* ---------------- 안내 문구 ---------------- */
+.acb-note {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.7;
+  color: #64748b;
+}
+
+.acb-note b {
+  color: #334155;
+}
+
+/* ---------------- 반응형 ---------------- */
+@media (max-width: 900px) {
+  .acb-head {
+    flex-direction: column;
+  }
+
+  .acb-head-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .acb-table {
+    min-width: 780px;
+  }
+}
+
+@media (max-width: 640px) {
+  .acb-head {
+    padding: 0.875rem 1rem;
+  }
+
+  .acb-empty {
+    padding: 2rem 1rem;
+  }
+
+  .acb-empty-btns {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .acb-empty-btns .btn {
+    width: 100%;
+  }
+}
+
+/* ---------------- 인쇄 시 숨김 ---------------- */
+@media print {
+  .acb {
+    display: none !important;
+  }
+}

@@ -1,0 +1,2350 @@
+/* ==================================================================== */
+/* 현장소장 안전보건 경영방침 (회사 서식 재현 · A4 출력 대응)              */
+/* ==================================================================== */
+
+.sp-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+/* ---------------- 툴바 ---------------- */
+.sp-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 0.875rem;
+  background: #fafbfc;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.sp-toolbar-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.sp-toolbar-info strong {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.sp-toolbar-sub {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.sp-toolbar-actions {
+  display: flex;
+  gap: 0.375rem;
+  flex-shrink: 0;
+}
+
+.sp-toolbar-actions .btn-sm {
+  padding: 0.4375rem 0.8125rem;
+  font-size: 0.8125rem;
+}
+
+.sp-error {
+  padding: 0.625rem 0.875rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #991b1b;
+}
+
+/* ---------------- 문서 선택 · 출력 용지 ---------------- */
+.sp-docbar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sp-docs {
+  display: flex;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.sp-doc-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s;
+}
+
+.sp-doc-tab:hover {
+  border-color: #d5dbe3;
+  background: #fafbfc;
+}
+
+.sp-doc-tab.is-active {
+  border-color: #0c2a4d;
+  background: #0c2a4d;
+  box-shadow: 0 1px 2px rgba(12, 42, 77, 0.24);
+}
+
+.sp-doc-tab-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.sp-doc-tab-desc {
+  font-size: 0.6875rem;
+  color: #9ca3af;
+  white-space: nowrap;
+}
+
+.sp-doc-tab.is-active .sp-doc-tab-label {
+  color: #fff;
+}
+
+.sp-doc-tab.is-active .sp-doc-tab-desc {
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.sp-paper {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  flex-shrink: 0;
+  padding: 0.375rem 0.5rem 0.375rem 0.6875rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fafbfc;
+}
+
+.sp-paper-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+.sp-paper-group {
+  display: flex;
+  gap: 0.1875rem;
+}
+
+.sp-paper-btn {
+  min-width: 2.5rem;
+  padding: 0.3125rem 0.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #6b7280;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.sp-paper-btn:hover {
+  border-color: #d5dbe3;
+  color: #111827;
+}
+
+.sp-paper-btn.is-active {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+/* ==================================================================== */
+/* 서식 (화면 · 인쇄 공통)                                              */
+/* ==================================================================== */
+.sp-sheet {
+  background: #fff;
+  padding: 1.75rem 1.75rem 1.375rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 1px 3px rgba(16, 24, 40, 0.05);
+  color: #000;
+  font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+}
+
+/* ---------- 표제 박스 ---------- */
+.sp-title-box {
+  border: 2.5px solid #000;
+  padding: 0.875rem 1rem;
+  margin-bottom: 0.875rem;
+  text-align: center;
+}
+
+.sp-title {
+  font-size: 1.875rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  color: #000;
+  /* 제목은 폭이 넘칠 때만 줄입니다. */
+  overflow-wrap: break-word;
+}
+
+/* ---------- 본문 박스 ---------- */
+.sp-body-box {
+  border: 2.5px solid #000;
+  padding: 1.5rem 1.75rem 1.25rem;
+  min-height: 24rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.sp-block {
+  margin-bottom: 1.75rem;
+}
+
+.sp-block-plan {
+  margin-bottom: 1rem;
+}
+
+/* 소제목 (안전보건 방침 / 목표 / 세부추진계획) */
+.sp-h {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  margin-bottom: 0.625rem;
+  color: #000;
+}
+
+/* "- 내용" 한 줄 */
+.sp-line {
+  padding-left: 0.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: #000;
+  overflow-wrap: break-word;
+}
+
+/* 세부추진계획 — "첫째 : …" */
+.sp-plan {
+  padding-left: 0.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.9;
+  color: #000;
+  overflow-wrap: break-word;
+}
+
+.sp-plan-no {
+  font-weight: 800;
+}
+
+.sp-plan-text {
+  font-weight: 500;
+}
+
+/* ---------- 서명부 ---------- */
+.sp-sign {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 1.25rem;
+  font-size: 1rem;
+  color: #000;
+}
+
+.sp-sign-date {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.sp-sign-role {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  font-weight: 700;
+}
+
+.sp-sign-name {
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  min-width: 3.25rem;
+  display: inline-block;
+  text-align: center;
+}
+
+/* 성명을 비워 두었을 때만 기입란(밑줄)을 표시합니다. */
+.sp-sign-name:empty {
+  border-bottom: 1px solid #000;
+}
+
+.sp-sign-seal {
+  position: absolute;
+  right: -0.25rem;
+  bottom: 0.75rem;
+  width: 3.25rem;
+  height: 3.25rem;
+  object-fit: contain;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.sp-sign-mark {
+  font-weight: 700;
+  color: #000;
+}
+
+/* 인쇄 전용 현장명 (화면에서는 숨김) */
+.sp-foot {
+  display: none;
+}
+
+/* ==================================================================== */
+/* 편집 화면                                                            */
+/* ==================================================================== */
+.sp-editor {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 1.25rem;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 1px 3px rgba(16, 24, 40, 0.05);
+}
+
+.sp-field {
+  margin-bottom: 1rem;
+  min-width: 0;
+}
+
+.sp-field > label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #374151;
+  margin-bottom: 0.375rem;
+}
+
+.sp-label-opt {
+  font-weight: 500;
+  color: #9ca3af;
+}
+
+.sp-field input[type='text'],
+.sp-field input[type='date'],
+.sp-field textarea {
+  width: 100%;
+  padding: 0.5rem 0.6875rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  font-size: 0.875rem;
+  font-family: inherit;
+  color: #111827;
+  background: #fff;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.sp-field input:focus,
+.sp-field textarea:focus {
+  outline: none;
+  border-color: #93b4e0;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.sp-field textarea {
+  resize: vertical;
+  line-height: 1.65;
+}
+
+.sp-field-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.sp-field-row-2 {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.9fr);
+}
+
+/* 세부추진계획표 서명 편집 — 작성일 · 시행일 · 작성자 · 직책 · 성명 5칸 */
+.sp-field-row-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* ---------- 세부추진계획 편집 ---------- */
+.sp-plan-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.sp-plan-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.sp-plan-row-no {
+  flex-shrink: 0;
+  width: 2.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+.sp-plan-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.6875rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  font-size: 0.875rem;
+  font-family: inherit;
+  color: #111827;
+}
+
+.sp-plan-row input:focus {
+  outline: none;
+  border-color: #93b4e0;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.sp-row-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.875rem;
+  height: 1.875rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #6b7280;
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.sp-row-btn:hover:not(:disabled) {
+  background: #f9fafb;
+  color: #111827;
+  border-color: #d5dbe3;
+}
+
+.sp-row-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sp-row-btn.danger:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.sp-add-plan {
+  align-self: flex-start;
+  margin-top: 0.125rem;
+  padding: 0.4375rem 0.75rem;
+  border: 1px dashed #d5dbe3;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #6b7280;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.sp-add-plan:hover {
+  background: #f9fafb;
+  border-color: #9ca3af;
+  color: #111827;
+}
+
+/* ---------- 도장 ---------- */
+.sp-seal-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.sp-seal-on {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #047857;
+}
+
+.sp-seal-off {
+  font-size: 0.8125rem;
+  color: #9ca3af;
+}
+
+.sp-seal-add,
+.sp-seal-remove {
+  position: relative;
+  padding: 0.375rem 0.6875rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #374151;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.sp-seal-add:hover {
+  background: #f9fafb;
+  border-color: #d5dbe3;
+}
+
+.sp-seal-add.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.sp-seal-add input[type='file'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sp-seal-remove:hover {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.sp-hint {
+  margin-top: 0.4375rem;
+  font-size: 0.6875rem;
+  line-height: 1.6;
+  color: #9ca3af;
+}
+.sp-hint-box {
+  margin: 0;
+  padding: 0.5rem 0.625rem;
+  background: #f8fafc;
+  border: 1px solid #e8edf3;
+  border-radius: 7px;
+  font-size: 0.6875rem;
+  color: #6b7280;
+}
+
+.sp-editor-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 0.875rem 1.25rem;
+}
+
+.sp-hint-top {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.sp-field-note {
+  margin-top: 1rem;
+}
+
+/* ==================================================================== */
+/* 표 (세부추진계획표 · 성과평가표)                                       */
+/* ==================================================================== */
+.sp-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #000;
+}
+
+.sp-block-summary {
+  margin-bottom: 1rem;
+}
+
+.sp-title--long {
+  font-size: 1.375rem;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+}
+
+.sp-body-table {
+  min-height: 0;
+}
+
+.sp-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.sp-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  border: 2px solid #000;
+  font-size: 0.8125rem;
+  color: #000;
+}
+
+.sp-table th,
+.sp-table td {
+  border: 1px solid #000;
+  padding: 0.4375rem 0.375rem;
+  vertical-align: middle;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.sp-table thead th {
+  background: #f2f2f2;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.sp-table tbody td {
+  height: 2.375rem;
+}
+
+.sp-table tfoot td {
+  background: #f7f7f7;
+  font-weight: 800;
+  text-align: center;
+}
+
+.sp-td-num {
+  text-align: center;
+  font-weight: 700;
+}
+
+.sp-td-center {
+  text-align: center;
+}
+
+.sp-eval-note {
+  margin-top: 0.875rem;
+}
+
+/* ---------- 월별 실적 (1 ~ 12월) ---------- */
+.sp-th-month {
+  font-size: 0.6875rem !important;
+  font-weight: 700 !important;
+  padding: 0.25rem 0.0625rem !important;
+  letter-spacing: -0.02em;
+}
+
+.sp-td-month {
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.25rem 0.0625rem !important;
+}
+
+.sp-td-month.is-on {
+  color: #0c2a4d;
+}
+
+/* 성과평가표 — 목표점수에 못 미친 달은 붉게 표시 (인쇄에서는 흑백으로) */
+.sp-td-month.is-short {
+  color: #b91c1c;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media print {
+  .sp-td-month.is-short {
+    color: #000;
+    text-decoration: none;
+  }
+}
+
+/* 편집용 월 체크 칩 */
+.sp-col-months {
+  width: 13.5rem;
+}
+
+.sp-months {
+  display: flex;
+  gap: 0.125rem;
+  justify-content: space-between;
+}
+
+.sp-month-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.0625rem;
+  height: 1.375rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: #9ca3af;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    color 0.12s;
+}
+
+.sp-month-chip:hover {
+  border-color: #c7d2e0;
+  color: #374151;
+}
+
+.sp-month-chip.is-on {
+  border-color: #0c2a4d;
+  background: #0c2a4d;
+  color: #fff;
+}
+
+.sp-month-chip input[type='checkbox'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sp-months-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  margin-top: 0.25rem;
+}
+
+.sp-months-count {
+  margin-right: auto;
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+.sp-months-all {
+  padding: 0.125rem 0.3125rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  color: #6b7280;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    color 0.12s;
+}
+
+.sp-months-all:hover {
+  background: #f8fafc;
+  border-color: #c7d2e0;
+  color: #111827;
+}
+
+.sp-months-total {
+  justify-content: space-between;
+}
+
+.sp-month-total {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.0625rem;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: #374151;
+}
+
+/* ---------- 게시판 ---------- */
+.sp-docbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.sp-viewtabs {
+  display: flex;
+  gap: 0.1875rem;
+  padding: 0.1875rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fafbfc;
+}
+
+.sp-viewtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.6875rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #6b7280;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.sp-viewtab:hover {
+  color: #111827;
+}
+
+.sp-viewtab.is-active {
+  background: #fff;
+  color: #0c2a4d;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+
+.sp-viewtab-count {
+  min-width: 1.0625rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: #0c2a4d;
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: #fff;
+  text-align: center;
+}
+
+.sp-board {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 1.25rem;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 1px 3px rgba(16, 24, 40, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.sp-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sp-board-write {
+  flex-shrink: 0;
+  padding: 0.5rem 0.9375rem !important;
+}
+
+.sp-board-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  min-width: 0;
+}
+
+.sp-board-head-text strong {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.sp-board-head-text span {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.sp-board-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+  padding: 0.875rem;
+  background: #fafbfc;
+  border: 1px solid #eef1f5;
+  border-radius: 8px;
+}
+
+.sp-board-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.sp-board-field-file {
+  flex: 1 1 18rem;
+}
+
+.sp-board-field > label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #374151;
+}
+
+.sp-board-field input[type='text'] {
+  width: 100%;
+  padding: 0.5rem 0.6875rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  font-size: 0.8125rem;
+  font-family: inherit;
+  color: #111827;
+  background: #fff;
+}
+
+.sp-board-field input[type='text']:focus {
+  outline: none;
+  border-color: #93b4e0;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.sp-board-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.sp-board-file {
+  position: relative;
+  flex-shrink: 0;
+  padding: 0.4375rem 0.75rem;
+  border: 1px dashed #c7d2e0;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #374151;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.sp-board-file:hover {
+  background: #f8fafc;
+  border-color: #9ca3af;
+}
+
+.sp-board-file.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.sp-board-file input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sp-board-filename {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.6875rem;
+  color: #9ca3af;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-board-filename.is-on {
+  font-weight: 600;
+  color: #047857;
+}
+
+.sp-board-submit {
+  flex-shrink: 0;
+  padding: 0.5rem 1rem !important;
+}
+
+.sp-board-hint {
+  margin: 0;
+}
+
+.sp-board-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 2rem 1rem;
+  border: 1px dashed #e5e7eb;
+  border-radius: 8px;
+  background: #fbfcfd;
+  text-align: center;
+}
+
+.sp-board-empty strong {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+.sp-board-empty span {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.sp-board-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sp-board-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #eef1f5;
+  border-radius: 8px;
+  background: #fff;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.sp-board-item:hover {
+  border-color: #dde3ea;
+  background: #fbfcfd;
+}
+
+/* 방금 작성해 등록한 게시글 */
+.sp-board-item.is-new {
+  border-color: #b9c7d8;
+  background: #fbfcfe;
+  animation: sp-new-flash 1.6s ease-out;
+}
+
+@keyframes sp-new-flash {
+  0% {
+    background: #e8f0fb;
+  }
+  100% {
+    background: #fbfcfe;
+  }
+}
+
+/* 게시글 펼친 상태 */
+.sp-board-item.is-open {
+  align-items: flex-start;
+  border-color: #c7d2e0;
+  background: #fff;
+}
+
+.sp-board-badge {
+  flex-shrink: 0;
+  min-width: 2.5rem;
+  padding: 0.1875rem 0.3125rem;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 0.5625rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.sp-board-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.sp-board-item-title {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #111827;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-board-item-meta {
+  overflow: hidden;
+  font-size: 0.6875rem;
+  color: #9ca3af;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-board-item-actions {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.sp-board-btn {
+  padding: 0.3125rem 0.5625rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #374151;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.sp-board-btn:hover {
+  background: #f8fafc;
+  border-color: #c7d2e0;
+  color: #111827;
+}
+
+/* 수정 버튼 — 다시 열어 고칠 수 있다는 것을 눈에 띄게 */
+.sp-board-btn.is-edit {
+  border-color: #bfd3ea;
+  background: #f2f7fd;
+  color: #1e4d8c;
+}
+
+.sp-board-btn.is-edit:hover {
+  background: #e4eefa;
+  border-color: #93b4d8;
+  color: #16375f;
+}
+
+.sp-board-btn.danger:hover {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.sp-board-badge.is-doc {
+  color: #0c2a4d;
+  background: #eef3f9;
+}
+
+/* ---------- 작성 (게시글 제목 + 문서 편집) ---------- */
+.sp-write-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.875rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #eef1f5;
+}
+
+.sp-write-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.sp-write-head-text strong {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #0c2a4d;
+}
+
+.sp-write-head-text span {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.sp-write-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.sp-write-title label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #374151;
+}
+
+.sp-write-title input {
+  width: 100%;
+  padding: 0.5rem 0.6875rem;
+  border: 1px solid #c7d2e0;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 0.8125rem;
+  font-family: inherit;
+  color: #111827;
+}
+
+.sp-write-title input:focus {
+  outline: none;
+  border-color: #93b4e0;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* ---------- 게시글에 담긴 문서 (펼쳐 보기) ---------- */
+.sp-post {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed #dde3ea;
+}
+
+.sp-post-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.625rem;
+}
+
+.sp-post-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.sp-post-head-text strong {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #374151;
+}
+
+.sp-post-head-text span {
+  font-size: 0.6875rem;
+  color: #9ca3af;
+}
+
+/* 게시글 머리말 버튼 묶음 (수정 · 인쇄) */
+.sp-post-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+
+.sp-post-sheet .sp-sheet {
+  box-shadow: none;
+  border-color: #e5e7eb;
+}
+
+/* 화면에서만 축소 표시 (인쇄는 원래 서식 크기를 그대로 씁니다) */
+@media screen {
+  .sp-post-sheet .sp-title {
+    font-size: 1.25rem;
+  }
+
+  .sp-post-sheet .sp-table {
+    font-size: 0.6875rem;
+  }
+
+  .sp-post-sheet .sp-table th,
+  .sp-post-sheet .sp-table td {
+    padding: 0.3125rem 0.25rem;
+  }
+}
+
+/* 표 편집용 셀 */
+.sp-cell-input,
+.sp-cell-area,
+.sp-cell-select,
+.sp-cell-num {
+  width: 100%;
+  min-width: 0;
+  padding: 0.3125rem 0.375rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 5px;
+  background: #fff;
+  font-size: 0.75rem;
+  font-family: inherit;
+  color: #111827;
+}
+
+.sp-cell-area {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.sp-cell-num {
+  text-align: center;
+}
+
+.sp-cell-input:focus,
+.sp-cell-area:focus,
+.sp-cell-select:focus,
+.sp-cell-num:focus {
+  outline: none;
+  border-color: #93b4e0;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+}
+
+.sp-table-edit {
+  border-width: 1px;
+  border-color: #e5e7eb;
+  font-size: 0.75rem;
+}
+
+.sp-table-edit th,
+.sp-table-edit td {
+  border-color: #e5e7eb;
+}
+
+.sp-table-edit thead th {
+  background: #fafbfc;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #374151;
+}
+
+.sp-table-edit tbody td {
+  height: auto;
+  padding: 0.3125rem;
+}
+
+.sp-table-edit tfoot td {
+  background: #fafbfc;
+  color: #374151;
+}
+
+.sp-col-no {
+  width: 3.25rem;
+}
+
+.sp-col-owner {
+  width: 6.5rem;
+}
+
+.sp-col-cycle {
+  width: 5.25rem;
+}
+
+.sp-col-weight {
+  width: 4.25rem;
+}
+
+.sp-col-note {
+  width: 5.5rem;
+}
+
+.sp-col-act {
+  width: 5.5rem;
+}
+
+.sp-row-actions {
+  display: flex;
+  gap: 0.1875rem;
+  justify-content: center;
+}
+
+.sp-row-btn.sm {
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.75rem;
+}
+
+/* 월별 실적이 12칸이라 좁은 화면에서는 표를 눌러 담지 않고 가로 스크롤합니다. */
+.sp-table-eval {
+  min-width: 46rem;
+}
+
+/* 세부추진계획표 — 19열이라 가로 스크롤이 필요합니다. */
+.sp-table-plan {
+  min-width: 62rem;
+}
+
+.sp-table-scores {
+  min-width: 40rem;
+}
+
+/* ==================================================================== */
+/* 세부추진계획표 편집 — 카드형                                           */
+/* ==================================================================== */
+/* 19열 표로 편집하면 세부추진계획·세부평가기준·증빙서류 칸이 너무 좁아
+   글자가 한 글자씩 세로로 깨집니다. 그래서 편집 화면만 카드형으로
+   펼쳐서 세 칸을 가로 전체로 넓게 씁니다. (출력 서식은 그대로 표) */
+.sp-plan-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  margin-top: 0.75rem;
+}
+
+.sp-plan-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.sp-plan-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #fafbfc;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.sp-plan-card-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: #0c2a4d;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.sp-plan-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.sp-plan-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.sp-plan-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  min-width: 0;
+}
+
+.sp-plan-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #6b7280;
+  letter-spacing: -0.01em;
+}
+
+/* 세부평가기준 · 증빙서류 2단 */
+.sp-plan-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+/* 관리담당 · 점검주기 · 배점 · 비고 4단 */
+.sp-plan-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr 6rem 1fr;
+  gap: 0.75rem;
+}
+
+/* 점검주기표 12칸 */
+.sp-plan-months {
+  border-top: 1px dashed #e5e7eb;
+  padding-top: 0.625rem;
+}
+
+.sp-plan-months-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4375rem;
+}
+
+.sp-plan-months-sum {
+  flex: 0 0 auto;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #0c2a4d;
+}
+
+.sp-plan-month-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.sp-plan-month {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  min-width: 0;
+}
+
+/* 성과평가표 카드 — 항목 요약 (관리담당 · 점검주기 · 배점 · 목표/취득/환산) */
+.sp-eval-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.875rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 0.75rem;
+  color: #374151;
+}
+
+.sp-eval-row-meta b {
+  margin-right: 0.1875rem;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+/* 성과평가표 서식 — 표 아래 종합의견 (세부추진계획표 틀 안) */
+.sp-sheet-plan .sp-eval-note {
+  margin: 0;
+  padding: 1.2mm 1.6mm;
+  border-top: 1px solid #000;
+}
+
+.sp-plan-month-name {
+  text-align: center;
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+.sp-plan-empty {
+  margin: 0;
+  padding: 1.5rem 0.75rem;
+  border: 1px dashed #d1d5db;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: #6b7280;
+}
+
+/* 월별 취득점수 표 안의 입력칸은 조금 더 크게 */
+.sp-table-scores .sp-cell-month {
+  padding: 0.25rem 0.125rem;
+  font-size: 0.75rem;
+}
+
+/* ==================================================================== */
+/* 세부추진계획표 (회사 서식 — 2027년 샘플)                              */
+/* ==================================================================== */
+.sp-plan-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: #000;
+  margin-bottom: 0.75rem;
+  line-height: 1.35;
+}
+
+/* 표 바깥 테두리 박스 */
+.sp-plan-frame {
+  border: 2px solid #000;
+  padding: 0;
+  color: #000;
+}
+
+.sp-plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3125rem 0.5rem;
+  border-bottom: 1px solid #000;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.sp-plan-head-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.sp-plan-head-right {
+  flex: 0 0 auto;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sp-plan-goal {
+  padding: 0.3125rem 0.5rem;
+  border-bottom: 1px solid #000;
+  font-size: 0.75rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+/* 표는 박스 안쪽에 딱 붙입니다. */
+.sp-sheet-plan .sp-plan-frame .sp-table {
+  border: none;
+}
+
+/* ---------- 세부추진계획표 작성자 · 현장소장 서명란 ---------- */
+.sp-plan-sign {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin-top: 0.75rem;
+  padding: 0 0.25rem;
+  color: #000;
+}
+
+.sp-plan-sign-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sp-plan-sign-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.sp-plan-sign-cell {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 7rem;
+  padding: 0 0.375rem 0.125rem;
+  border-bottom: 1px solid #000;
+}
+
+.sp-plan-sign-name {
+  flex: 1 1 auto;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+.sp-plan-sign-mark {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.sp-plan-sign-seal {
+  position: absolute;
+  right: -0.375rem;
+  bottom: -0.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+/* 여러 줄 입력 셀 */
+.sp-td-plan {
+  vertical-align: top !important;
+  text-align: left;
+}
+
+.sp-plan-line {
+  display: block;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+.sp-plan-line + .sp-plan-line {
+  margin-top: 0.0625rem;
+}
+
+/* 월별 점수 칸 — 세부추진계획표는 12칸이라 숫자가 줄바꿈되면 안 됩니다. */
+.sp-sheet-plan .sp-table th.sp-th-month,
+.sp-sheet-plan .sp-table td.sp-td-month {
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  letter-spacing: -0.03em;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* 편집용 월별 배점 입력칸 */
+.sp-cell-month {
+  width: 100%;
+  min-width: 0;
+  padding: 0.1875rem 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+  color: #111827;
+  box-sizing: border-box;
+}
+
+.sp-cell-month:focus {
+  outline: none;
+  border-color: #0c2a4d;
+  box-shadow: 0 0 0 2px rgba(12, 42, 77, 0.12);
+}
+
+/* 월별 실적 표의 행 이름 칸 */
+.sp-td-label {
+  text-align: center;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #fafbfc;
+}
+
+.sp-eval-sub {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+/* ---------------- 반응형 ---------------- */
+@media (max-width: 768px) {
+  .sp-sheet {
+    padding: 1rem 0.875rem 1rem;
+  }
+
+  .sp-title {
+    font-size: 1.25rem;
+    letter-spacing: 0.08em;
+  }
+
+  .sp-body-box {
+    padding: 1.125rem 1rem 1rem;
+    min-height: 0;
+  }
+
+  .sp-h {
+    font-size: 1.125rem;
+  }
+
+  .sp-line,
+  .sp-plan {
+    font-size: 0.9375rem;
+  }
+
+  .sp-sign {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.375rem;
+  }
+
+  .sp-sign-seal {
+    position: static;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .sp-field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .sp-field-row-5 {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .sp-plan-row {
+    flex-wrap: wrap;
+  }
+
+  .sp-plan-row input {
+    flex: 1 1 100%;
+    order: -1;
+  }
+
+  .sp-plan-row-no {
+    order: -2;
+  }
+
+  /* 세부추진계획표 카드형 편집 — 좁은 화면은 1단으로 */
+  .sp-plan-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .sp-plan-meta {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .sp-plan-month-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .sp-plan-card-body {
+    padding: 0.625rem;
+    gap: 0.625rem;
+  }
+}
+
+/* ==================================================================== */
+/* 인쇄 (A4 / A3)                                                       */
+/* ==================================================================== */
+/* ⚠️ 전역 `@page` 를 쓰지 않습니다.
+   비상연락망(EmergencyPlan.css)·안전조직도(SafetyOrgChart.css)가 이미
+   전역 `@page { margin: 10mm }` 를 선언하고 있어, 여기서 다시 선언하면
+   CSS 로드 순서에 따라 그쪽 여백을 덮어쓸 수 있습니다.
+   이 코드베이스의 관례대로 이 문서 전용 페이지 이름을 쓰고,
+   A4 / A3 두 가지를 이름으로 나눠 문서별로 골라 씁니다. */
+@page safety-policy-page {
+  size: A4 portrait;
+  margin: 14mm;
+}
+
+@page safety-policy-a3-page {
+  size: A3 portrait;
+  margin: 14mm;
+}
+
+/* 세부추진계획표 — 회사 서식(2027년 샘플)이 가로형 19열 표라서
+   이 문서만 가로 용지를 씁니다. (전역 @page 는 여전히 쓰지 않습니다) */
+@page safety-policy-plan-page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@page safety-policy-plan-a3-page {
+  size: A3 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  /* 이 문서에만 전용 용지를 지정 (기본 A4) */
+  .sp-sheet {
+    page: safety-policy-page;
+  }
+
+  /* A3 를 고른 문서는 A3 용지로 */
+  .sp-sheet.is-a3 {
+    page: safety-policy-a3-page;
+  }
+
+  /* 세부추진계획표는 19열 가로 표라서 가로 용지를 씁니다. */
+  .sp-sheet.sp-sheet-plan {
+    page: safety-policy-plan-page;
+    width: 100% !important;
+  }
+
+  .sp-sheet.sp-sheet-plan.is-a3 {
+    page: safety-policy-plan-a3-page;
+  }
+
+  /* 가로 용지에서는 화면용 최소너비·가로 스크롤을 풀어
+     표가 용지 폭에 맞춰 줄어들도록 합니다. */
+  .sp-sheet-plan .sp-table-scroll {
+    overflow: visible !important;
+  }
+
+  .sp-sheet-plan .sp-table-plan {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .sp-sheet-plan .sp-plan-title {
+    font-size: 15pt !important;
+    letter-spacing: 0.06em !important;
+    margin-bottom: 3mm !important;
+  }
+
+  .sp-sheet-plan.is-a3 .sp-plan-title {
+    font-size: 20pt !important;
+  }
+
+  .sp-sheet-plan .sp-plan-frame {
+    border-width: 2.2pt !important;
+  }
+
+  .sp-sheet-plan .sp-plan-head,
+  .sp-sheet-plan .sp-plan-goal {
+    padding: 1.2mm 1.6mm !important;
+    font-size: 9pt !important;
+  }
+
+  .sp-sheet-plan.is-a3 .sp-plan-head,
+  .sp-sheet-plan.is-a3 .sp-plan-goal {
+    font-size: 11pt !important;
+  }
+
+  .sp-sheet-plan .sp-table {
+    font-size: 7pt;
+  }
+
+  .sp-sheet-plan .sp-table th,
+  .sp-sheet-plan .sp-table td {
+    padding: 0.9mm 0.8mm;
+    line-height: 1.35;
+  }
+
+  /* 월별 점수 칸은 좁아서 숫자가 줄바꿈되지 않도록 합니다. */
+  .sp-sheet-plan .sp-table th.sp-th-month,
+  .sp-sheet-plan .sp-table td.sp-td-month {
+    white-space: nowrap;
+    font-size: 6.5pt !important;
+    letter-spacing: -0.02em;
+  }
+
+  .sp-sheet-plan .sp-td-month,
+  .sp-sheet-plan .sp-td-label {
+    padding-left: 0.2mm !important;
+    padding-right: 0.2mm !important;
+  }
+
+  .sp-sheet-plan .sp-table thead th {
+    font-size: 7pt;
+  }
+
+  .sp-sheet-plan .sp-plan-line {
+    line-height: 1.4;
+  }
+
+  .sp-sheet-plan .sp-table tfoot td {
+    font-weight: 700;
+  }
+
+  .sp-sheet-plan.is-a3 .sp-table,
+  .sp-sheet-plan.is-a3 .sp-table thead th {
+    font-size: 9pt;
+  }
+
+  .sp-sheet-plan.is-a3 .sp-table th,
+  .sp-sheet-plan.is-a3 .sp-table td {
+    padding: 1.4mm 1.2mm;
+  }
+
+  .sp-sheet-plan .sp-foot {
+    display: none !important;
+  }
+
+  /* 작성자 · 현장소장 서명란 (인쇄) */
+  .sp-sheet-plan .sp-plan-sign {
+    gap: 2mm 8mm;
+    margin-top: 2.5mm;
+    padding: 0 !important;
+  }
+
+  .sp-sheet-plan .sp-plan-sign-label {
+    font-size: 8pt !important;
+    letter-spacing: 0.06em;
+  }
+
+  .sp-sheet-plan .sp-plan-sign-cell {
+    min-width: 26mm;
+    padding: 0 1.5mm 0.6mm !important;
+  }
+
+  .sp-sheet-plan .sp-plan-sign-name {
+    font-size: 8.5pt !important;
+    letter-spacing: 0.12em;
+  }
+
+  .sp-sheet-plan .sp-plan-sign-mark {
+    font-size: 8pt !important;
+  }
+
+  .sp-sheet-plan .sp-plan-sign-seal {
+    width: 11mm !important;
+    height: 11mm !important;
+    right: -1.5mm !important;
+    bottom: -2mm !important;
+  }
+
+  .sp-sheet-plan.is-a3 .sp-plan-sign-label,
+  .sp-sheet-plan.is-a3 .sp-plan-sign-name {
+    font-size: 11pt !important;
+  }
+
+  .sp-sheet-plan.is-a3 .sp-plan-sign-cell {
+    min-width: 36mm;
+  }
+
+  .sp-sheet-plan.is-a3 .sp-plan-sign-seal {
+    width: 15mm !important;
+    height: 15mm !important;
+  }
+
+  /* 앱 크롬 · 툴바 · 문서 선택 · 편집화면 숨김 */
+  .app-header,
+  .app-footer,
+  .sd-header,
+  .sd-tabs,
+  .sd-panel-head,
+  .sp-toolbar,
+  .sp-docbar,
+  .sp-error,
+  .sp-editor,
+  .sp-editor-foot,
+  .sd-quick {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .app,
+  .app-main,
+  .site-detail-page,
+  .site-detail-page .container {
+    display: block !important;
+    background: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+  }
+
+  .sd-panel {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #fff !important;
+  }
+
+  .sp-wrap {
+    gap: 0 !important;
+  }
+
+  /* 서식 — A4 1장 */
+  .sp-sheet {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .sp-title-box {
+    border: 2.5pt solid #000 !important;
+    padding: 3.5mm 4mm !important;
+    margin-bottom: 3mm !important;
+  }
+
+  .sp-title {
+    font-size: 24pt !important;
+    letter-spacing: 0.16em !important;
+    line-height: 1.25 !important;
+  }
+
+  .sp-body-box {
+    border: 2.5pt solid #000 !important;
+    padding: 5mm 6mm 4mm !important;
+    min-height: 210mm;
+    box-sizing: border-box;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .sp-block {
+    margin-bottom: 7mm !important;
+  }
+
+  .sp-block-plan {
+    margin-bottom: 4mm !important;
+  }
+
+  .sp-h {
+    font-size: 16pt !important;
+    margin-bottom: 2mm !important;
+  }
+
+  .sp-line {
+    font-size: 11pt !important;
+    line-height: 1.6 !important;
+    padding-left: 2mm !important;
+  }
+
+  .sp-plan {
+    font-size: 11pt !important;
+    line-height: 1.9 !important;
+    padding-left: 2mm !important;
+  }
+
+  .sp-sign {
+    font-size: 11pt !important;
+    padding-top: 6mm !important;
+  }
+
+  .sp-sign-seal {
+    width: 15mm !important;
+    height: 15mm !important;
+    bottom: 2mm !important;
+    right: 0 !important;
+  }
+
+  .sp-foot {
+    display: block;
+    margin-top: 2mm;
+    padding-right: 1mm;
+    font-size: 8pt;
+    color: #6b7280;
+    text-align: right;
+  }
+
+  /* ---------- 표 문서 (세부추진계획표 · 성과평가표) ---------- */
+  /* 표는 한 장을 넘길 수 있으므로 서식 단위 잘라내기를 해제합니다. */
+  .sp-sheet.sp-sheet-table {
+    page-break-inside: auto;
+    break-inside: auto;
+  }
+
+  .sp-sheet-table .sp-body-box {
+    page-break-inside: auto;
+    break-inside: auto;
+    min-height: 0;
+  }
+
+  .sp-sheet-table .sp-title-box {
+    padding: 3mm 4mm !important;
+    margin-bottom: 2.5mm !important;
+  }
+
+  .sp-title--long {
+    font-size: 15pt !important;
+    letter-spacing: 0.02em !important;
+    line-height: 1.3 !important;
+  }
+
+  .sp-meta {
+    font-size: 10pt !important;
+    margin-bottom: 2mm !important;
+  }
+
+  .sp-block-summary {
+    margin-bottom: 3mm !important;
+  }
+
+  .sp-table {
+    font-size: 9pt;
+    border-width: 1.2pt;
+  }
+
+  .sp-table th,
+  .sp-table td {
+    border-width: 0.8pt;
+    padding: 1.6mm 1.4mm;
+    line-height: 1.45;
+  }
+
+  .sp-table thead th {
+    font-size: 9pt;
+  }
+
+  .sp-table tbody td {
+    height: auto;
+  }
+
+  .sp-table thead {
+    display: table-header-group;
+  }
+
+  .sp-table tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .sp-eval-note {
+    margin-top: 3mm;
+  }
+
+  .sp-eval-note .sp-line {
+    line-height: 1.7 !important;
+  }
+
+  /* 표 문서의 서명부는 표 아래에 붙입니다. */
+  .sp-sheet-table .sp-sign {
+    padding-top: 5mm !important;
+  }
+
+  /* ---------- 월별 실적 칸 (인쇄) ---------- */
+  .sp-table th.sp-th-month {
+    font-size: 7pt !important;
+    padding: 1mm 0.3mm !important;
+    letter-spacing: -0.03em;
+  }
+
+  .sp-table td.sp-td-month {
+    font-size: 8pt !important;
+    padding: 1.2mm 0.3mm !important;
+  }
+
+  /* ---------- A3 (같은 내용을 더 크게) ---------- */
+  .sp-sheet.is-a3 .sp-title {
+    font-size: 30pt !important;
+  }
+
+  .sp-sheet.is-a3 .sp-title--long {
+    font-size: 20pt !important;
+  }
+
+  .sp-sheet.is-a3 .sp-h {
+    font-size: 20pt !important;
+  }
+
+  .sp-sheet.is-a3 .sp-line,
+  .sp-sheet.is-a3 .sp-plan {
+    font-size: 14pt !important;
+  }
+
+  .sp-sheet.is-a3 .sp-sign {
+    font-size: 14pt !important;
+  }
+
+  .sp-sheet.is-a3 .sp-sign-seal {
+    width: 20mm !important;
+    height: 20mm !important;
+  }
+
+  .sp-sheet.is-a3 .sp-meta {
+    font-size: 12pt !important;
+  }
+
+  .sp-sheet.is-a3 .sp-table {
+    font-size: 11pt;
+  }
+
+  .sp-sheet.is-a3 .sp-table thead th {
+    font-size: 11pt;
+  }
+
+  .sp-sheet.is-a3 .sp-table th,
+  .sp-sheet.is-a3 .sp-table td {
+    padding: 2.4mm 2mm;
+  }
+
+  /* ---------- 게시글로 등록된 문서만 인쇄 ---------- */
+  /* 게시글 [인쇄]는 그 문서 한 장만 출력합니다. */
+  .sp-wrap.is-print-post .sp-board-head,
+  .sp-wrap.is-print-post .sp-board-form,
+  .sp-wrap.is-print-post .sp-board-hint,
+  .sp-wrap.is-print-post .sp-board-empty,
+  .sp-wrap.is-print-post .sp-board-badge,
+  .sp-wrap.is-print-post .sp-board-item-body,
+  .sp-wrap.is-print-post .sp-board-item-actions,
+  .sp-wrap.is-print-post .sp-post-head {
+    display: none !important;
+  }
+
+  .sp-wrap.is-print-post .sp-board,
+  .sp-wrap.is-print-post .sp-board-list,
+  .sp-wrap.is-print-post .sp-board-item,
+  .sp-wrap.is-print-post .sp-post,
+  .sp-wrap.is-print-post .sp-post-sheet {
+    display: block !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    animation: none !important;
+  }
+
+  /* 펼치지 않은 게시글은 인쇄에서 제외 */
+  .sp-wrap.is-print-post .sp-board-item:not(.is-open) {
+    display: none !important;
+  }
+
+  /* 게시글 안의 서식은 원래 인쇄 크기를 그대로 사용 */
+  .sp-post-sheet .sp-title {
+    font-size: 24pt !important;
+  }
+
+  .sp-post-sheet .sp-title--long {
+    font-size: 15pt !important;
+  }
+
+  .sp-post-sheet .sp-table {
+    font-size: 9pt !important;
+  }
+
+  .sp-post-sheet .sp-table th,
+  .sp-post-sheet .sp-table td {
+    padding: 1.6mm 1.4mm !important;
+  }
+
+  .sp-sheet.is-a3 .sp-post-sheet .sp-title,
+  .sp-post-sheet .sp-sheet.is-a3 .sp-title {
+    font-size: 30pt !important;
+  }
+
+  .sp-post-sheet .sp-sheet.is-a3 .sp-table {
+    font-size: 11pt !important;
+  }
+
+  /* 배경색 · 테두리 그대로 인쇄 */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* 작성 중에는 다른 문서 탭으로 이동하지 않습니다. */
+.sp-doc-tab:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

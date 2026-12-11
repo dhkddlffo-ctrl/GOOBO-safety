@@ -1,0 +1,686 @@
+/* ================================================================
+   위험성평가 올리기 / 보기
+   (RiskUploadDialog.tsx · RiskUploadViewer.tsx 전용)
+   ================================================================ */
+
+/* ---------------- 모달 틀 ---------------- */
+.ru-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.ru-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 46rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem;
+  background: #fff;
+  border-radius: 0.875rem;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.3);
+}
+
+/* ---------------- 머리글 ---------------- */
+.ru-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ru-title {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ru-sub {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.65;
+  color: #64748b;
+}
+
+.ru-sub b {
+  color: #1d4ed8;
+}
+
+.ru-close {
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  font-size: 1.125rem;
+  line-height: 1;
+  color: #64748b;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.ru-close:hover {
+  color: #0f172a;
+  background: #e2e8f0;
+}
+
+/* ---------------- 기본 정보 ---------------- */
+.ru-fields {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ru-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.ru-field-wide {
+  flex: 2 1 16rem;
+}
+
+.ru-field > span {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.ru-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.375rem 0.5rem;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: #111827;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+  outline: none;
+}
+
+.ru-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+
+/* ---------------- 이미지 고르기 ---------------- */
+.ru-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+  padding: 0.625rem 0.75rem;
+  background: #f8fafc;
+  border: 1px dashed #b8c4d4;
+  border-radius: 0.5rem;
+}
+
+.ru-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #fff;
+  background: #2563eb;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ru-pick-btn:hover {
+  background: #1d4ed8;
+}
+
+/* 실제 파일 입력은 숨기고 라벨로 누르게 합니다. */
+.ru-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ru-pick-hint {
+  flex: 1;
+  min-width: 8rem;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+.ru-pick-count {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #334155;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 0.1875rem 0.5rem;
+  white-space: nowrap;
+}
+
+/* ---------------- 알림 ---------------- */
+.ru-error {
+  margin: 0;
+  padding: 0.4375rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 0.375rem;
+}
+
+.ru-loading {
+  margin: 0;
+  padding: 2rem 0;
+  font-size: 0.8125rem;
+  color: #64748b;
+  text-align: center;
+}
+
+/* ---------------- 비어 있음 ---------------- */
+.ru-empty {
+  padding: 1.75rem 0.75rem;
+  text-align: center;
+  background: #fafbfc;
+  border: 1px solid #e8edf4;
+  border-radius: 0.5rem;
+}
+
+.ru-empty-title {
+  margin: 0 0 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.ru-empty-sub {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.7;
+  color: #64748b;
+}
+
+.ru-empty-sub b {
+  color: #1d4ed8;
+}
+
+/* ---------------- 미리보기 격자 ---------------- */
+.ru-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ru-thumb {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #f1f5f9;
+  border: 1px solid #d7dee8;
+  border-radius: 0.5rem;
+}
+
+.ru-thumb-img {
+  display: block;
+  width: 100%;
+  height: 6.5rem;
+  object-fit: cover;
+  background: #e2e8f0;
+}
+
+.ru-thumb-no {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  min-width: 1.125rem;
+  padding: 0 0.25rem;
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1.125rem;
+  text-align: center;
+  color: #fff;
+  background: rgba(15, 23, 42, 0.72);
+  border-radius: 999px;
+}
+
+.ru-thumb-tools {
+  display: flex;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  background: #fff;
+  border-top: 1px solid #e2e8f0;
+}
+
+.ru-thumb-btn {
+  flex: 1;
+  padding: 0.0625rem 0;
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #dbe3ee;
+  border-radius: 0.1875rem;
+  cursor: pointer;
+}
+
+.ru-thumb-btn:hover:not(:disabled) {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.ru-thumb-btn:disabled {
+  color: #cbd5e1;
+  cursor: default;
+}
+
+.ru-thumb-del {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.ru-thumb-del:hover {
+  color: #fff !important;
+  background: #dc2626 !important;
+  border-color: #dc2626 !important;
+}
+
+.ru-thumb-size {
+  padding: 0.125rem 0.25rem;
+  font-size: 0.5625rem;
+  color: #94a3b8;
+  text-align: center;
+  background: #fff;
+}
+
+/* ---------------- 하단 버튼 ---------------- */
+.ru-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.625rem;
+  border-top: 1px solid #e8edf4;
+}
+
+.ru-foot-note {
+  font-size: 0.6875rem;
+  color: #94a3b8;
+}
+
+.ru-foot-right {
+  display: flex;
+  gap: 0.375rem;
+  margin-left: auto;
+}
+
+.ru-save {
+  white-space: nowrap;
+}
+
+/* ================================================================
+   이미지로 올린 위험성평가 — 글읽기 화면
+   (서식으로 작성한 글과 같은 방식으로 게시판을 덮고 열립니다)
+   ================================================================ */
+.ruv {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+/* ---------------- 머리글 ---------------- */
+.ruv-chrome {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+}
+
+.ruv-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.ruv-head-text {
+  min-width: 0;
+}
+
+.ruv-title {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  margin: 0 0 0.375rem;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+/* '이미지' 표시 */
+.ruv-tag {
+  display: inline-block;
+  padding: 0.125rem 0.4375rem;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 0.25rem;
+  white-space: nowrap;
+}
+
+.ruv-meta {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.65;
+  color: #64748b;
+}
+
+.ruv-note {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: #334155;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+}
+
+.ruv-head-right {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+/* 버튼 글자가 두 줄로 접히지 않도록 */
+.ruv-head-right .btn,
+.ruv-page-head .btn {
+  white-space: nowrap;
+}
+
+.ruv-close {
+  color: #334155;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  font-weight: 600;
+}
+
+.ruv-close:hover {
+  background: #f1f5f9;
+}
+
+.ruv-del {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  font-weight: 600;
+}
+
+.ruv-del:hover {
+  color: #fff;
+  background: #dc2626;
+  border-color: #dc2626;
+}
+
+/* ---------------- 본문 (이미지를 위에서 아래로) ---------------- */
+.ruv-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  background: #eef2f7;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+}
+
+.ruv-page {
+  width: 100%;
+  max-width: 52rem;
+  margin: 0;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 0.375rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+}
+
+.ruv-page img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ruv-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3125rem 0.625rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #475569;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.ruv-page-no {
+  padding: 0.0625rem 0.4375rem;
+  font-size: 0.625rem;
+  font-weight: 800;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+}
+
+.ruv-page-loading {
+  padding: 2rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #64748b;
+  text-align: center;
+}
+
+.ruv-foot-note {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.75;
+  color: #64748b;
+  text-align: center;
+}
+
+/* ================================================================
+   게시판 — 표 한 줄 안의 이미지 미리보기
+   (이미지로 올린 자료도 같은 표에 한 줄로 표시합니다)
+   ================================================================ */
+
+/* 공사명 칸: [썸네일] [이미지 태그 + 제목] */
+.rb-c-title .rb-thumb {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 2.375rem;
+  height: 1.875rem;
+  margin-right: 0.375rem;
+  overflow: hidden;
+  vertical-align: middle;
+  background: #eef2f7;
+  border: 1px solid #dbe3ee;
+  border-radius: 0.1875rem;
+}
+
+.rb-c-title .rb-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rb-thumb-empty {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(45deg, #eef2f7, #eef2f7 4px, #e3e9f2 4px, #e3e9f2 8px);
+}
+
+.rb-c-title .rb-title-text {
+  display: inline;
+  vertical-align: middle;
+}
+
+/* '이미지' 표시 */
+.rb-up-tag {
+  display: inline-block;
+  margin-right: 0.3125rem;
+  padding: 0.0625rem 0.3125rem;
+  font-size: 0.5625rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 0.1875rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* 위험요인 칸의 'n장' — 숫자와 구분되게 작게 */
+.rb-c-sub {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+/* 머리글 — 위험성평가 올리기 버튼 (작성 버튼 옆) */
+.rb-btn-upload {
+  white-space: nowrap;
+  border: 1px solid #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.rb-btn-upload:hover {
+  background: #dbeafe;
+  border-color: #60a5fa;
+}
+
+/* 비어 있음 — 작성 / 올리기 버튼 나란히 */
+.rb-empty-btns {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ================================================================
+   인쇄 — 화면용 도구는 숨기고 이미지본은 종이에 그대로
+   ================================================================ */
+@media print {
+  .ru-overlay {
+    display: none !important;
+  }
+
+  /* 이미지로 올린 글 — 화면용 도구를 숨기고 이미지만 종이에 그대로 */
+  .ruv-chrome,
+  .ruv-page-head,
+  .ruv-foot-note {
+    display: none !important;
+  }
+
+  .ruv-body {
+    display: block !important;
+    padding: 0 !important;
+    background: none !important;
+    border: 0 !important;
+  }
+
+  .ruv-page {
+    max-width: none;
+    margin: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .ruv-page + .ruv-page {
+    break-before: page;
+    page-break-before: always;
+  }
+}
+
+/* ---------------- 좁은 화면 ---------------- */
+@media (max-width: 640px) {
+  .ru-modal {
+    max-height: calc(100vh - 1rem);
+    padding: 0.875rem;
+  }
+
+  .ru-grid {
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  }
+
+  .ru-thumb-img {
+    height: 5rem;
+  }
+
+  .ru-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ru-foot-right {
+    margin-left: 0;
+  }
+
+  .ru-foot-right .btn {
+    flex: 1;
+  }
+
+  /* 좁은 화면에서는 표의 썸네일을 조금 줄입니다. */
+  .rb-c-title .rb-thumb {
+    width: 1.875rem;
+    height: 1.5rem;
+    margin-right: 0.25rem;
+  }
+}
