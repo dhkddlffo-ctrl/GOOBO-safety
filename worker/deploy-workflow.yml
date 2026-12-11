@@ -1,0 +1,152 @@
+name: 배포 (Cloudflare Workers)
+
+# 구보공영 안전관리 앱을 Cloudflare Workers 로 올립니다.
+#   · 화면(dist) 과 API(/api/*) 를 Worker 하나가 함께 서빙합니다.
+#   · 실행: Actions 탭 → 이 워크플로 → Run workflow
+#
+# 필요한 GitHub 저장소 비밀값
+#   CLOUDFLARE_API_TOKEN  (필수)  Workers Scripts:Edit · D1:Edit · Workers R2 Storage:Edit
+#   CLOUDFLARE_ACCOUNT_ID (선택)  비워 두면 토큰에 연결된 계정을 자동으로 씁니다.
+#
+# 최초 1회는 D1·R2 가 없으므로 "처음 한 번" 체크박스를 켜고 실행합니다.
+# 그 뒤로는 체크박스를 끄고 실행만 하면 됩니다.
+# (D1 database_id 는 실행할 때마다 자동으로 찾아 넣으므로,
+#  worker/wrangler.toml 의 placeholder 를 직접 고치지 않아도 됩니다.)
+
+on:
+  workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: '처음 한 번: D1·R2 생성 + 스키마/현장 데이터 입력'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# 동시에 두 번 배포되지 않도록 직렬화합니다. (진행 중인 실행은 끝까지 둡니다)
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  WRANGLER_CONFIG: worker/wrangler.toml
+  DB_NAME: gubo-safety-db
+  BUCKET_NAME: gubo-safety-files
+
+jobs:
+  deploy:
+    name: 빌드 후 배포
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+
+      - name: Node 준비
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: 비밀값 확인
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ]; then
+            echo "::error title=비밀값 없음::Settings > Secrets and variables > Actions 에 CLOUDFLARE_API_TOKEN 을 추가해 주세요."
+            exit 1
+          fi
+          echo "CLOUDFLARE_API_TOKEN 이 설정되어 있습니다. (값은 출력하지 않습니다)"
+          if [ -z "$CF_ACCOUNT" ]; then
+            echo "CLOUDFLARE_ACCOUNT_ID 가 없어, 토큰에 연결된 계정을 자동으로 사용합니다."
+          fi
+
+      - name: 의존성 설치
+        run: npm ci
+
+      # wrangler 는 CLOUDFLARE_API_TOKEN 환경변수를 그대로 읽습니다.
+      - name: Cloudflare 연결 확인
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.52.1 whoami
+
+      # ── 처음 한 번 ────────────────────────────────────────────────
+      - name: D1 데이터베이스 생성
+        if: ${{ inputs.bootstrap }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if npx --yes wrangler@4.52.1 d1 list --json | jq -e --arg n "$DB_NAME" 'any(.[]; .name == $n)' >/dev/null; then
+            echo "이미 있는 D1 을 그대로 씁니다: $DB_NAME"
+          else
+            npx --yes wrangler@4.52.1 d1 create "$DB_NAME"
+          fi
+
+      - name: R2 버킷 생성
+        if: ${{ inputs.bootstrap }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if npx --yes wrangler@4.52.1 r2 bucket list | grep -q "$BUCKET_NAME"; then
+            echo "이미 있는 R2 버킷을 그대로 씁니다: $BUCKET_NAME"
+          else
+            npx --yes wrangler@4.52.1 r2 bucket create "$BUCKET_NAME"
+          fi
+
+      # 테이블이 없으면 API 가 "no such table" 로 실패하므로 배포 전에 반드시 넣습니다.
+      # schema.sql / seed.sql 모두 여러 번 실행해도 안전하게 작성되어 있습니다.
+      - name: D1 주소 채우기
+        id: d1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          ID=$(npx --yes wrangler@4.52.1 d1 list --json | jq -r --arg n "$DB_NAME" 'map(select(.name == $n)) | first | .uuid // ""')
+          if [ -z "$ID" ]; then
+            echo "::error title=D1 없음::$DB_NAME 이 아직 없습니다. '처음 한 번' 체크박스를 켜고 실행해 주세요."
+            exit 1
+          fi
+          # 실행 환경의 worker/wrangler.toml 만 고칩니다. 저장소에는 커밋하지 않습니다.
+          sed -i "s/^database_id = .*/database_id = \"$ID\"/" "$WRANGLER_CONFIG"
+          echo "D1 database_id = $ID"
+          {
+            echo "### D1 정보"
+            echo ""
+            echo "\`database_id\` = \`$ID\`"
+            echo ""
+            echo "이 값을 저장소의 \`worker/wrangler.toml\` 에 남겨 두면 다음부터 조회 단계가 필요 없습니다."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 스키마 · 현장 데이터 입력
+        if: ${{ inputs.bootstrap }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.52.1 d1 execute "$DB_NAME" -c "$WRANGLER_CONFIG" --remote --file=worker/schema.sql
+          npx --yes wrangler@4.52.1 d1 execute "$DB_NAME" -c "$WRANGLER_CONFIG" --remote --file=worker/seed.sql
+
+      # ── 매번 ──────────────────────────────────────────────────────
+      - name: 빌드 (타입 검사 + 화면 빌드)
+        run: npm run build
+
+      - name: 배포
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.52.1 deploy -c "$WRANGLER_CONFIG"
+
+      - name: 배포 결과 안내
+        run: |
+          {
+            echo "### 배포 완료"
+            echo ""
+            echo "위 로그에서 \`https://gubo-safety-api.<계정>.workers.dev\` 주소를 확인하세요."
+            echo ""
+            echo "- 첫 로그인: \`goobo90\` / \`goobo90\` (로그인 후 비밀번호 변경을 안내합니다)"
+            echo "- 현장 목록이 비어 있으면 **처음 한 번** 체크박스를 켜고 다시 실행하세요."
+          } >> "$GITHUB_STEP_SUMMARY"

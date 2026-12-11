@@ -91,12 +91,43 @@ npx wrangler dev -c worker/wrangler.toml --port 8787 --local
 | 새로고침 후 로그인 유지 | 유지 (HttpOnly 쿠키) |
 | 서버 없는 3000번 접속 | 로컬 모드 · 기존 동작 그대로 |
 
-## 배포 (API 토큰이 생긴 뒤)
+## 배포
 
-### A. 회사 Cloudflare 계정 (BYOK) — 현재 경로
+### A. GitHub Actions (토큰을 채팅·샌드박스에 넣지 않는 방법) — 권장
 
-프로젝트 **Deploy 패널**에 API 토큰을 넣으면 `CLOUDFLARE_API_TOKEN` 이 샌드박스에 주입됩니다.
-토큰 권한: **Workers Scripts : Edit**, **D1 : Edit**, **R2 : Edit**.
+워크플로 파일: **`.github/workflows/deploy.yml`** (수동 실행 전용, `workflow_dispatch`)
+
+1. 저장소 → **Settings > Secrets and variables > Actions** 에서 비밀값 1개를 추가합니다.
+
+   | 이름 | 값 | 필수 |
+   |---|---|---|
+   | `CLOUDFLARE_API_TOKEN` | Cloudflare API 토큰 | 필수 |
+   | `CLOUDFLARE_ACCOUNT_ID` | 계정 ID | 선택 (없으면 토큰에 연결된 계정 사용) |
+
+   토큰 권한: **Workers Scripts : Edit**, **D1 : Edit**, **Workers R2 Storage : Edit**.
+
+2. **Actions** 탭 → **배포 (Cloudflare Workers)** → **Run workflow**
+   - **처음 한 번**은 `처음 한 번: D1·R2 생성 …` 체크박스를 **켜고** 실행합니다.
+     D1·R2 생성과 `schema.sql` · `seed.sql` 입력까지 한 번에 처리합니다.
+   - 이후에는 체크박스를 **끄고** 실행만 하면 됩니다.
+
+3. 워크플로가 하는 일
+
+   | 단계 | 내용 |
+   |---|---|
+   | 연결 확인 | `wrangler whoami` |
+   | D1 주소 채우기 | `d1 list` 로 실제 `database_id` 를 찾아 **실행 환경의** `wrangler.toml` 에만 반영 |
+   | 스키마·데이터 | `처음 한 번` 일 때만 `schema.sql` → `seed.sql` |
+   | 빌드 | `npm ci` → `npm run build` (타입 검사 포함) |
+   | 배포 | `wrangler deploy -c worker/wrangler.toml` |
+
+   `database_id` 는 실행할 때마다 자동으로 찾으므로, 이 파일의 placeholder 를 직접
+   고치지 않아도 됩니다. 다만 로그에 찍힌 값을 `worker/wrangler.toml` 에 커밋해 두면
+   조회 단계를 줄일 수 있습니다.
+
+배포 후 주소 하나로 앱이 열립니다 (`https://gubo-safety-api.<계정>.workers.dev`).
+
+### B. 손으로 실행 (샌드박스에서 토큰이 환경변수로 들어온 경우)
 
 ```bash
 npx wrangler whoami                          # 인증 확인
@@ -107,8 +138,6 @@ npx wrangler d1 execute gubo-safety-db --remote --file=worker/schema.sql
 npx wrangler d1 execute gubo-safety-db --remote --file=worker/seed.sql
 npx wrangler deploy -c worker/wrangler.toml
 ```
-
-배포 후 주소 하나로 앱이 열립니다 (`https://gubo-safety-api.<계정>.workers.dev`).
 
 ### B. Genspark 관리형 호스팅
 1. `.tables/schema.json` 프로비저닝 경로로 D1 이 생성되면 `wrangler.toml` 의 `database_id` 는
