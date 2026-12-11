@@ -22,11 +22,28 @@ import {
   type AccountRole,
 } from './accountsStorage';
 import { logAudit, SESSION_KEY, type SessionLike } from './auditStorage';
+import { apiRequest, ApiError, detectMode, isServerMode, type ServerUser } from './apiClient';
+import { fetchServerUser, syncSitesFromServer } from './serverSync';
 
 /** 로그인 세션 (감사 로그와 같은 모양을 씁니다) */
 export type AuthSession = SessionLike;
 
 export { SESSION_KEY };
+
+/**
+ * 서버가 확인되면 **비밀번호는 서버가 검사**합니다.
+ * 화면에는 표시용 세션 사본만 남기고, 진짜 인증은 HttpOnly 쿠키가 담당합니다.
+ */
+const writeSession = (user: ServerUser): void => {
+  const session: AuthSession = {
+    accountId: user.id,
+    username: user.username,
+    name: user.name,
+    role: user.role,
+    loginAt: new Date().toISOString(),
+  };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+};
 
 export interface LoginResult {
   ok: boolean;
@@ -60,6 +77,28 @@ export const getSession = (): AuthSession | null => {
  * 비밀번호 확인이 비동기(해시)이므로 Promise 를 돌려줍니다.
  */
 export const login = async (username: string, password: string): Promise<LoginResult> => {
+  /* ---------- 1) 서버가 있으면 서버가 비밀번호를 검사합니다 ---------- */
+  const mode = await detectMode(false);
+  if (mode === 'server') {
+    try {
+      const user = await apiRequest<ServerUser>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username: username.trim(), password }),
+      });
+      writeSession(user);
+      /* 로그인 직후 현장 목록을 서버 기준으로 채워 둡니다. */
+      await syncSitesFromServer();
+      return { ok: true };
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : '로그인 처리 중 오류가 발생했습니다. 다시 시도해 주세요.';
+      return { ok: false, error: message };
+    }
+  }
+
+  /* ---------- 2) 서버가 없으면 지금까지와 똑같이 로컬에서 확인합니다 ---------- */
   const result = await authenticate(username, password);
 
   if (!result.account) {
@@ -93,8 +132,8 @@ export const login = async (username: string, password: string): Promise<LoginRe
   return { ok: true };
 };
 
-/** 로그아웃 — 세션을 지우기 전에 기록을 남깁니다. */
-export const logout = (): void => {
+/** 로그아웃 — 세션을 지우기 전에 기록을 남깁니다. (서버 모드면 서버 세션도 끊습니다) */
+export const logout = async (): Promise<void> => {
   const session = getSession();
   if (session) {
     logAudit(
@@ -107,6 +146,11 @@ export const logout = (): void => {
     );
   }
   localStorage.removeItem(SESSION_KEY);
+
+  /* 서버 쿠키도 지웁니다. 실패해도 화면은 로그아웃 상태로 둡니다. */
+  if (isServerMode()) {
+    await apiRequest<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+  }
 };
 
 /** 로그인 여부 (형식이 올바른 세션이 있을 때만 true) */
@@ -137,5 +181,22 @@ export const getAuthToken = (): string | null => localStorage.getItem(SESSION_KE
 
 /** 앱 시작 시 계정 저장소를 준비합니다. */
 export const initAuth = async (): Promise<void> => {
+  /* 서버 모드면 HttpOnly 쿠키가 아직 살아 있는지 먼저 확인합니다.
+     → 탭을 닫았다 열어도 로그인이 유지됩니다. */
+  const mode = await detectMode(false);
+  if (mode === 'server') {
+    const user = await fetchServerUser();
+    if (user) {
+      /* 쿠키가 유효 → 화면 표시용 세션 사본을 다시 채웁니다. */
+      writeSession(user);
+      await syncSitesFromServer();
+      return;
+    }
+    /* 쿠키가 만료·없음 → 로컬 사본을 지워 로그아웃 상태로 맞춥니다. */
+    localStorage.removeItem(SESSION_KEY);
+    return;
+  }
+
+  /* 로컬 모드 — 지금까지와 같습니다. */
   await ensureDefaultAccount();
 };

@@ -4,3 +4,6 @@ dist
 *.log
 .env
 .env.local
+
+# wrangler 로컬 상태 (D1/R2 미리보기) — 커밋하지 않습니다
+worker/.wrangler

@@ -49,6 +49,14 @@ import {
   type BackupSummary,
   type RestoreMode,
 } from '../utils/backupStorage';
+import {
+  pushSiteCreate,
+  pushSiteDelete,
+  pushSiteStatus,
+  pushSiteUpdate,
+  syncSitesFromServer,
+} from '../utils/serverSync';
+import { isServerMode } from '../utils/apiClient';
 import './AdminPage.css';
 import AccidentReport from '../components/AccidentReport';
 import DiseaseOpinionReport from '../components/DiseaseOpinionReport';
@@ -730,16 +738,30 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     }
 
     if (editingSite) {
-      // 수정
+      // 수정 — 화면(로컬 사본)을 먼저 고치고 서버에도 반영합니다.
       updateSite(editingSite.id, siteFormData);
+      void pushSiteUpdate(editingSite.id, siteFormData).then(ok => {
+        if (!ok && isServerMode()) {
+          alert('서버 반영에 실패했습니다. 화면에는 저장됐지만 다른 PC 에는 보이지 않을 수 있습니다.');
+        }
+        void syncSitesFromServer().then(() => loadData());
+      });
       alert('현장이 수정되었습니다.');
     } else {
-      // 추가
+      // 추가 — 서버 모드에서는 서버가 번호를 정합니다.
       const newSite: Site = {
         id: generateSiteId(),
         ...siteFormData,
       };
       addSite(newSite);
+      void pushSiteCreate(newSite).then(serverId => {
+        if (serverId !== null && serverId !== newSite.id) {
+          /* 서버가 다른 번호를 줬으면 서버 기준으로 사본을 다시 맞춥니다. */
+          void syncSitesFromServer().then(() => loadData());
+        } else if (isServerMode()) {
+          void syncSitesFromServer().then(() => loadData());
+        }
+      });
       alert('새 현장이 추가되었습니다.');
     }
 
@@ -752,6 +774,12 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
 
     if (window.confirm(confirmMessage)) {
       deleteSite(id);
+      void pushSiteDelete(id).then(ok => {
+        if (!ok && isServerMode()) {
+          alert('서버 반영에 실패했습니다. 다른 PC 에는 아직 남아 있을 수 있습니다.');
+        }
+        void syncSitesFromServer().then(() => loadData());
+      });
       loadData();
       alert('현장이 삭제되었습니다.');
     }
@@ -762,6 +790,9 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
 
     if (window.confirm(confirmMessage)) {
       moveSiteToCompleted(id);
+      void pushSiteStatus(id, 'completed').then(() =>
+        syncSitesFromServer().then(() => loadData()),
+      );
       loadData();
       setSelectedSiteIds([]);
       alert('현장이 준공 처리되어 보관함으로 이동되었습니다.');
@@ -780,10 +811,14 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
     const confirmMessage = `다음 ${selectedSiteIds.length}개 현장을 준공 처리하시겠습니까?\n\n- ${siteNames}\n\n준공된 현장은 '준공 현장' 탭에서 확인할 수 있습니다.`;
 
     if (window.confirm(confirmMessage)) {
-      selectedSiteIds.forEach(id => moveSiteToCompleted(id));
+      const ids = [...selectedSiteIds];
+      ids.forEach(id => moveSiteToCompleted(id));
+      void Promise.all(ids.map(id => pushSiteStatus(id, 'completed'))).then(() =>
+        syncSitesFromServer().then(() => loadData()),
+      );
       loadData();
       setSelectedSiteIds([]);
-      alert(`${selectedSiteIds.length}개 현장이 준공 처리되었습니다.`);
+      alert(`${ids.length}개 현장이 준공 처리되었습니다.`);
     }
   };
 

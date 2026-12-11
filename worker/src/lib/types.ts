@@ -5,6 +5,11 @@
 export interface Env {
   DB: D1Database;
   BUCKET: R2Bucket;
+  /**
+   * 정적 자산(앱 화면) 바인딩 — Cloudflare Pages 고급 모드에서 자동 주입됩니다.
+   * 같은 Worker 가 화면과 API 를 함께 서빙해야 주소 하나로 앱이 열립니다.
+   */
+  ASSETS?: Fetcher;
   SESSION_HOURS?: string;
   ALLOWED_ORIGINS?: string;
   MAX_UPLOAD_BYTES?: string;

@@ -155,10 +155,12 @@ function App() {
   };
 
   const handleLogout = () => {
-    logout();
-    setIsLoggedIn(false);
-    setUserName('');
-    setCurrentPage('home');
+    /* 서버 모드면 서버 세션(쿠키)도 함께 끊습니다. 실패해도 화면은 로그아웃합니다. */
+    void logout().finally(() => {
+      setIsLoggedIn(false);
+      setUserName('');
+      setCurrentPage('home');
+    });
   };
 
   return (

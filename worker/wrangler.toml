@@ -17,6 +17,15 @@ compatibility_date = "2025-11-01"
 
 # 로컬 개발 시 `npx wrangler dev -c worker/wrangler.toml --local`
 
+# ── 앱 화면(정적 자산) ──────────────────────────────────────────────
+# Worker 가 API 와 화면을 **함께** 서빙합니다. 주소 하나로 앱이 열립니다.
+# 빌드 산출물(dist)을 그대로 올리므로, 배포 전에 반드시 `npm run build` 를 먼저 돌립니다.
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+# 화면 경로(예: /#/admin 새로고침)는 index.html 로 돌려줍니다.
+not_found_handling = "single-page-application"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "gubo-safety-db"
