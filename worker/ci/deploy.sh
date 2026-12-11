@@ -214,11 +214,29 @@ else
   npx --yes "wrangler@${WRANGLER_VERSION}" d1 create "$DB_NAME"
 fi
 
-if npx --yes "wrangler@${WRANGLER_VERSION}" r2 bucket list | grep -q "$BUCKET_NAME"; then
+# R2 는 Cloudflare 대시보드에서 **직접 활성화**해야 만들 수 있습니다.
+# 꺼져 있으면 `r2 bucket list` 가 "Please enable R2 through the Cloudflare
+# Dashboard. [code: 10042]" 로 실패합니다. 지금 Worker 코드는 R2 를 쓰지 않으므로
+# 이 경우 배포를 멈추지 않고 건너뜁니다.
+R2_OUT="$(npx --yes "wrangler@${WRANGLER_VERSION}" r2 bucket list 2>&1 || true)"
+if printf '%s' "$R2_OUT" | grep -q "10042"; then
+  note "- R2: 계정에서 아직 활성화되지 않았습니다 → **건너뜁니다**."
+  note "  (Cloudflare 대시보드 > R2 에서 켠 뒤 다시 실행하면 자동으로 만들어집니다)"
+  note "  지금 Worker 코드는 R2 를 사용하지 않으므로 배포에는 영향이 없습니다."
+  {
+    note ""
+    note "### R2 안내"
+    note ""
+    note "R2 가 계정에서 꺼져 있어 버킷을 만들지 못했습니다. 배포는 그대로 진행합니다."
+    note "첨부파일 저장을 서버로 옮길 때 Cloudflare 대시보드에서 R2 를 켜 주세요."
+  }
+elif printf '%s' "$R2_OUT" | grep -q "$BUCKET_NAME"; then
   note "- R2: 이미 있는 \`${BUCKET_NAME}\` 을 그대로 씁니다."
 else
   note "- R2: \`${BUCKET_NAME}\` 이 없어 새로 만듭니다."
-  npx --yes "wrangler@${WRANGLER_VERSION}" r2 bucket create "$BUCKET_NAME"
+  if ! npx --yes "wrangler@${WRANGLER_VERSION}" r2 bucket create "$BUCKET_NAME"; then
+    note "- R2: 버킷을 만들지 못했습니다 → **건너뜁니다**. (배포는 계속합니다)"
+  fi
 fi
 
 # ── 5. D1 주소를 "실행 환경의" 설정 파일에만 채웁니다 ────────────
