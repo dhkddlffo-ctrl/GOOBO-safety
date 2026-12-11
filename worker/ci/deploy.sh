@@ -41,6 +41,11 @@ step() { printf '\n── %s\n' "$*"; }
 #   · 따옴표 · 역따옴표 · CR · 공백 · 눈에 안 보이는 문자(ZWSP 등)를 모두 제거
 #   · "NAME=값" 이면 값만 사용
 #   · 여러 줄이면 쓸 수 있는 첫 줄만 사용 (중복 붙여넣기 대응)
+#
+# ⚠️ 남기는 글자는 영문 · 숫자 · _ · - 뿐입니다.
+#    마침표(.) 와 물결표(~) 는 남기면 안 됩니다. Cloudflare 가 Authorization 헤더를
+#    "Invalid format for Authorization header [code: 6111]" 로 거부하기 때문입니다.
+#    (실제로 확인함: 영숫자만이면 통과, . 이나 ~ 가 한 글자라도 섞이면 6111)
 clean_token() {
   local raw="${1-}" line cand best=""
   raw="${raw//$'\r'/}"
@@ -49,8 +54,8 @@ clean_token() {
     case "$line" in
       *=*) line="${line##*=}" ;;
     esac
-    # 토큰에 쓰이는 글자만 남깁니다 (영문·숫자·_ . ~ -)
-    cand="$(printf '%s' "$line" | LC_ALL=C tr -dc 'A-Za-z0-9_.~-')"
+    # 토큰에 쓰이는 글자만 남깁니다 (영문 · 숫자 · _ · -)
+    cand="$(printf '%s' "$line" | LC_ALL=C tr -dc 'A-Za-z0-9_-')"
     # "Bearer" 같은 이름표가 남아 있으면 떼어냅니다
     cand="${cand#Bearer}"
     cand="${cand#bearer}"
