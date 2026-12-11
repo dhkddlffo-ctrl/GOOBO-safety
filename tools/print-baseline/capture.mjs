@@ -162,6 +162,28 @@ const seedData = async page => {
     const em = await import('/src/utils/emergencyStorage.ts');
     const sample = await import('/src/data/sampleAccidentCase.ts');
 
+    /*
+     * 현장 목록을 **기준본 전용으로 고정**합니다.
+     *
+     * 이유: 인쇄물에 현장 이름이 그대로 박힙니다(경영방침·세부추진계획표 등).
+     *       앱의 기본 시드는 운영 현장에 맞춰 바뀌지만, 기준본은 픽셀 비교용이므로
+     *       여기서 1번 현장을 명시적으로 심어 **항상 같은 PDF** 가 나오게 합니다.
+     *       (앱 시드가 바뀌어도 기준본이 흔들리지 않습니다)
+     */
+    localStorage.setItem(
+      'gubo_sites',
+      JSON.stringify([
+        {
+          id: 1,
+          name: '용인시 에코타운 조성 민자사업 현장',
+          location: '용인시',
+          status: 'active',
+        },
+      ]),
+    );
+    /* 준공 현장 기본값이 끼어들지 않도록 비웁니다. */
+    localStorage.setItem('gubo_completed_sites', JSON.stringify([]));
+
     /* 경영방침 — 서명·실적까지 채워 표의 빈칸을 줄입니다 */
     const policy = sp.createEmptySafetyPolicy(1, '용인시 에코타운 조성 민자사업 현장', '홍길동');
     policy.authorName = '홍길동';

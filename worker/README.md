@@ -38,7 +38,7 @@
 worker/
 ├─ wrangler.toml          D1 1개 · R2 1개 · cron 없음 (관리형 제약)
 ├─ schema.sql             10개 테이블 + 11개 인덱스 (멱등)
-├─ seed.sql               기본 현장 10곳
+├─ seed.sql               현장 시드 — 활성 13 + 준공 3 = 16곳
 ├─ tsconfig.json          worker 전용 (앱 tsconfig 는 src 만 검사)
 └─ src/
    ├─ index.ts            라우터 · CORS · 지연 세션정리

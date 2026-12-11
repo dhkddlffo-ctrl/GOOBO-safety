@@ -147,10 +147,17 @@ export const clearAllData = (): void => {
 };
 
 // 현장 관리 함수
-/** 기본 현장 데이터 (저장값이 없거나 깨졌을 때 쓰는 안전한 시드) */
+/**
+ * 기본 현장 데이터 (저장값이 없거나 깨졌을 때 쓰는 안전한 시드)
+ *
+ * **운영 실제 목록과 일치시킨 값입니다 — 활성 13곳 + 준공 3곳 = 16곳.**
+ * ID 는 한 번 정해지면 바뀌지 않습니다. 서버 이전(D1 `sites.id`)도 이 값을 그대로 씁니다.
+ *
+ * ⚠️ 4·16번, 6·14번은 **같은 현장을 공종별로 나눈 것**이 의도된 구성입니다.
+ *    (4=기계설비, 16=소방설비 / 6=기계, 14=소방)
+ *    이름이 비슷하다고 합치면 현장별 서류·안전인력이 뒤섞입니다. 합치지 마세요.
+ */
 const DEFAULT_SITES: Site[] = [
-  { id: 1, name: '용인시 에코타운 조성 민자사업 현장', location: '용인시', status: 'active' },
-  { id: 2, name: '운정3지구A-8BL민간임대주택신축공사', location: '파주시', status: 'active' },
   {
     id: 3,
     name: '장위6구역 주택재개발 정비사업파트 신축공사',
@@ -159,23 +166,74 @@ const DEFAULT_SITES: Site[] = [
   },
   {
     id: 4,
-    name: '용인 은화삼지구 A1BL 공동주택 신축공사',
+    name: '용인 은화삼지구 A1BL 공동주택 신축공사(기계설비)',
     location: '용인시',
     status: 'active',
   },
   { id: 5, name: '학익3구역 주택재개발정비사업', location: '인천시', status: 'active' },
-  { id: 6, name: '송도 역세권 2블럭 신축공사', location: '인천시 연수구', status: 'active' },
+  { id: 6, name: '송도 역세권 2블럭 신축공사(기계)', location: '인천시 연수구', status: 'active' },
   { id: 7, name: '양주역세권5 공동주택 신축공사', location: '양주시', status: 'active' },
   { id: 8, name: '성수장미아파트', location: '서울시 성동구', status: 'active' },
   { id: 9, name: '부천대장 A5 6BL공공주택', location: '부천시', status: 'active' },
   { id: 10, name: '수표구역 도시정비형 재개발사업', location: '서울시', status: 'active' },
+  { id: 11, name: '청라 국제업무단지', location: '청라', status: 'active' },
+  { id: 12, name: '하남교산 A-2BL', location: '하남시', status: 'active' },
+  { id: 14, name: '송도 역세권 2블럭 신축공사(소방)', location: '송도', status: 'active' },
+  { id: 15, name: '킨텍스 제3전시장 건립공사(3공구)', location: '일산', status: 'active' },
+  {
+    id: 16,
+    name: '용인 은화삼지구 A1BL 공동주택 신축공사(소방설비)',
+    location: '용인시',
+    status: 'active',
+  },
 ];
+
+/** 기본 준공 현장 (저장값이 없을 때 심는 시드) — 실제 3곳 */
+const DEFAULT_COMPLETED_SITES: Site[] = [
+  {
+    id: 13,
+    name: '포승 지식산업센터 현장',
+    location: '포승',
+    status: 'completed',
+    completedAt: '2026-12-10T08:36:35.378Z',
+  },
+  {
+    id: 2,
+    name: '운정3지구A-8BL민간임대주택신축공사',
+    location: '파주시',
+    status: 'completed',
+    completedAt: '2026-10-19T05:03:15.697Z',
+  },
+  {
+    id: 1,
+    name: '용인시 에코타운 조성 민자사업 현장',
+    location: '용인시',
+    status: 'completed',
+    completedAt: '2026-10-19T05:03:03.548Z',
+  },
+];
+
+/**
+ * 기본 시드를 심습니다.
+ *
+ * 준공 현장은 관리자 화면에서만 읽히므로, 그 화면을 열기 전까지 시드가 비어 있습니다.
+ * 그러면 새 브라우저에서 "16곳" 이 아니라 "13곳" 으로 보입니다.
+ * 그래서 활성 목록을 읽는 이 시점에 준공 목록도 함께 심습니다.
+ */
+const seedIfEmpty = (): void => {
+  if (localStorage.getItem(SITES_KEY) === null) {
+    writeArray(SITES_KEY, DEFAULT_SITES);
+  }
+  if (localStorage.getItem(COMPLETED_SITES_KEY) === null) {
+    writeArray(COMPLETED_SITES_KEY, DEFAULT_COMPLETED_SITES);
+  }
+};
 
 export const getSites = (): Site[] => {
   const result = readArray<Site>(SITES_KEY);
   /* 저장값이 아예 없으면 기본 현장을 심어 둡니다. */
   if (!result.corrupted && localStorage.getItem(SITES_KEY) === null) {
-    writeArray(SITES_KEY, DEFAULT_SITES);
+    seedIfEmpty();
     return DEFAULT_SITES;
   }
   /*
@@ -184,6 +242,10 @@ export const getSites = (): Site[] => {
    *    (깨진 원본을 덮어쓰지 않도록 여기서는 저장하지 않습니다)
    */
   if (result.corrupted) return DEFAULT_SITES;
+  /* 활성 목록이 이미 있어도 준공 목록이 비어 있으면 심습니다. */
+  if (localStorage.getItem(COMPLETED_SITES_KEY) === null) {
+    writeArray(COMPLETED_SITES_KEY, DEFAULT_COMPLETED_SITES);
+  }
   return result.items;
 };
 
@@ -243,7 +305,17 @@ export const generateSiteId = (): number => {
 // 준공 현장 관리
 const COMPLETED_SITES_KEY = 'gubo_completed_sites';
 
-export const getCompletedSites = (): Site[] => readArray<Site>(COMPLETED_SITES_KEY).items;
+export const getCompletedSites = (): Site[] => {
+  const result = readArray<Site>(COMPLETED_SITES_KEY);
+  /* 저장값이 아예 없으면 기본 준공 현장을 심어 둡니다. (getSites 와 같은 규칙) */
+  if (!result.corrupted && localStorage.getItem(COMPLETED_SITES_KEY) === null) {
+    writeArray(COMPLETED_SITES_KEY, DEFAULT_COMPLETED_SITES);
+    return DEFAULT_COMPLETED_SITES;
+  }
+  /* 깨진 경우에도 현장 상세 화면이 비지 않도록 기본값을 돌려줍니다(저장은 하지 않음). */
+  if (result.corrupted) return DEFAULT_COMPLETED_SITES;
+  return result.items;
+};
 
 export const saveCompletedSites = (sites: Site[]): void => {
   writeArray(COMPLETED_SITES_KEY, sites);
