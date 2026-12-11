@@ -2,7 +2,14 @@
 /**
  * 기준본 검증기 — manifest.json 의 기대 규격과 실제 PDF 를 대조합니다.
  *
- *   node tools/print-baseline/verify.mjs
+ *   node tools/print-baseline/verify.mjs [옵션]
+ *
+ * 옵션 (윈도우 cmd/PowerShell 에서도 그대로 동작)
+ *   --out=DIR     검증할 폴더. 윈도우 기준본은 `--out=docs/print-baseline-win`
+ *   --dir=DIR     --out 과 같은 뜻 (기억하기 쉬운 쪽으로 쓰세요)
+ *
+ * 환경변수 (같은 뜻, CI 용)
+ *   BASELINE_OUT  검증할 폴더 (기본 docs/print-baseline)
  *
  * 판정
  *   OK   : 용지 크기·방향이 기대와 같고 페이지 수가 1장 이상
@@ -15,7 +22,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const DIR = path.resolve('docs/print-baseline');
+/* ---------------- CLI 옵션 (capture.mjs 와 동일 규칙) ---------------- */
+const ARGV = process.argv.slice(2);
+const optValue = name => {
+  const hit = ARGV.find(a => a.startsWith(`--${name}=`));
+  return hit ? hit.slice(name.length + 3) : undefined;
+};
+
+const DIR = path.resolve(
+  optValue('out') || optValue('dir') || process.env.BASELINE_OUT || 'docs/print-baseline',
+);
 const MANIFEST = path.join(DIR, 'manifest.json');
 
 /** PDF 1페이지의 MediaBox 를 pt → mm 로 읽습니다. (외부 라이브러리 없이) */

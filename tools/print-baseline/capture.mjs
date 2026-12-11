@@ -7,24 +7,80 @@
  * 레이아웃이 틀어졌는지 자동으로 판정할 수 있습니다.
  *
  * 사용법:
- *   FONTCONFIG_FILE=$PWD/tools/print-baseline/fonts.conf \
- *     node tools/print-baseline/capture.mjs [group]
+ *   node tools/print-baseline/capture.mjs [group] [옵션]
  *
- *   group 생략 시 전부. 지정 가능: policy | risk | high | accident | report
+ *   group  생략 시 전부. 지정 가능: policy | risk | high | accident | report
+ *
+ * 옵션 (윈도우 cmd/PowerShell 에서도 그대로 동작)
+ *   --no-pin-font     폰트 고정을 끕니다. **윈도우 실물 기준본은 반드시 이 옵션**을 씁니다.
+ *                     (맑은 고딕을 그대로 써야 "실물"이 됩니다)
+ *   --out=DIR         출력 폴더. 윈도우는 `--out=docs/print-baseline-win` 권장
+ *   --base=URL        개발 서버 주소 (기본 http://localhost:3000)
+ *
+ * 환경변수 (같은 뜻, CI 용)
+ *   BASE_URL, BASELINE_OUT, BASELINE_NO_PIN_FONT=1
  *
  * ⚠️ 개발 서버(포트 3000)가 떠 있어야 합니다.
  * ⚠️ 이 스크립트는 저장소 파일을 수정하지 않고, 브라우저 저장소에만 시드합니다.
  */
 
-import pw from '/opt/npm-cache/_npx/e41f203b7505f1fb/node_modules/playwright/index.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
+/* ---------------- CLI 옵션 ---------------- */
+const ARGV = process.argv.slice(2);
+const FLAGS = new Set(ARGV.filter(a => a.startsWith('--')));
+const optValue = name => {
+  const hit = ARGV.find(a => a.startsWith(`--${name}=`));
+  return hit ? hit.slice(name.length + 3) : undefined;
+};
+const GROUP = ARGV.find(a => !a.startsWith('--'));
+
+/**
+ * Playwright 를 찾습니다.
+ *
+ * 이 저장소의 devDependencies 에는 없습니다(번들 크기를 늘리지 않으려고).
+ * 그래서 ① PLAYWRIGHT_PATH 환경변수 → ② 로컬 node_modules → ③ 알려진 npx 캐시
+ * 순서로 찾습니다. 윈도우에서 쓰려면 `npm i -D playwright` 만 하면 ②에서 잡힙니다.
+ */
+const loadPlaywright = async () => {
+  const candidates = [
+    process.env.PLAYWRIGHT_PATH,
+    'playwright',
+    '/opt/npm-cache/_npx/e41f203b7505f1fb/node_modules/playwright/index.js',
+  ].filter(Boolean);
+
+  for (const target of candidates) {
+    try {
+      const mod = await import(target);
+      const pw = mod.default ?? mod;
+      if (pw?.chromium) return pw;
+    } catch {
+      /* 다음 후보 */
+    }
+  }
+  throw new Error(
+    'Playwright 를 찾지 못했습니다.\n' +
+      '  설치: npm i -D playwright && npx playwright install chromium\n' +
+      '  또는 PLAYWRIGHT_PATH 로 경로를 지정하세요.',
+  );
+};
+
+const pw = await loadPlaywright();
+
 const { chromium } = pw;
 
-const BASE = process.env.BASE_URL || 'http://localhost:3000';
-const OUT_DIR = path.resolve('docs/print-baseline');
+const BASE = optValue('base') || process.env.BASE_URL || 'http://localhost:3000';
+const OUT_DIR = path.resolve(optValue('out') || process.env.BASELINE_OUT || 'docs/print-baseline');
+
+/**
+ * 폰트 고정 사용 여부.
+ *
+ * - 리눅스(이 저장소 기본): Malgun Gothic 이 없어 중국어 폰트로 렌더되므로 **고정 필요**.
+ * - 윈도우(맑은 고딕 실물): 진짜 맑은 고딕을 써야 하므로 **고정 금지** (`--no-pin-font`).
+ */
+const PIN_ENABLED = !FLAGS.has('--no-pin-font') && process.env.BASELINE_NO_PIN_FONT !== '1';
 
 /** 관리자 세션 — 계정 분리 이후 평문 '1' 은 인증되지 않습니다. */
 const SESSION = {
@@ -46,13 +102,16 @@ const A3L = { w: 420 * MM, h: 297 * MM };
 /* ------------------------------------------------------------------ */
 
 /**
- * 폰트 고정.
+ * 폰트 고정 스타일.
  *
  * 앱은 웹폰트 없이 'Malgun Gothic'(윈도우 전용)을 씁니다. 리눅스에는 없어서
  * 그냥 두면 한글이 WenQuanYi(중국어 폰트)로 렌더되어 기준본이 무의미해집니다.
  * fontconfig(FONTCONFIG_FILE)는 Chromium 이 무시했고,
  * @font-face 의 local() 로 이름을 갈아끼우는 방식은 실제로 적용됩니다.
  * (측정: 한글 16자 폭 280px → 252px)
+ *
+ * ⚠️ 윈도우 실물 기준본에서는 이 스타일을 넣지 않습니다(PIN_ENABLED=false).
+ *    넣으면 맑은 고딕 대신 Noto 로 바뀌어 "실물"이 아니게 됩니다.
  */
 const PIN_FONT = `
 @font-face { font-family:'PinKR'; src: local('Noto Sans CJK KR'); font-weight:400; font-display:block; }
@@ -65,7 +124,8 @@ const onlyStep = n =>
   `@media print { .rw-pane { display:none !important; } .rw-pane[data-step="${n}"] { display:block !important; } }`;
 
 const applyCaptureStyle = async (page, extra = '') => {
-  await page.addStyleTag({ content: PIN_FONT + extra });
+  const css = (PIN_ENABLED ? PIN_FONT : '') + extra;
+  if (css.trim()) await page.addStyleTag({ content: css });
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
@@ -348,12 +408,16 @@ const FORMS = [
 /* ------------------------------------------------------------------ */
 
 const run = async () => {
-  const want = process.argv[2];
+  const want = GROUP;
   const targets = want ? FORMS.filter(f => f.group === want) : FORMS;
   if (!targets.length) {
     console.log(`그룹 없음: ${want} / 사용 가능: ${[...new Set(FORMS.map(f => f.group))].join(' | ')}`);
     process.exit(1);
   }
+
+  console.log(`출력 폴더 : ${OUT_DIR}`);
+  console.log(`폰트 고정 : ${PIN_ENABLED ? '사용 (Noto Sans CJK KR)' : '안 함 (시스템 폰트 그대로)'}`);
+  console.log('');
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
