@@ -104,7 +104,12 @@ npx wrangler dev -c worker/wrangler.toml --port 8787 --local
 > GitHub 앱 권한으로는 `.github/workflows/` 를 직접 고칠 수 없어서,
 > 워크플로를 수정해야 할 때 이 파일을 고쳐 GitHub 웹에서 붙여넣는 용도로 둡니다.
 
-1. 저장소 → **Settings > Secrets and variables > Actions** 에서 비밀값 1개를 추가합니다.
+1. 비밀값 1개를 아래 **둘 중 한 곳**에 추가합니다. (한 곳이면 충분합니다)
+
+   | 위치 | 경로 |
+   |---|---|
+   | 저장소 비밀값 (권장) | Settings > Secrets and variables > Actions > **Secrets** 탭 |
+   | 환경 비밀값 | Settings > Secrets and variables > Actions > **Environments** > `goobo` |
 
    | 이름 | 값 | 필수 |
    |---|---|---|
@@ -113,18 +118,26 @@ npx wrangler dev -c worker/wrangler.toml --port 8787 --local
 
    토큰 권한: **Workers Scripts : Edit**, **D1 : Edit**, **Workers R2 Storage : Edit**.
 
+   ⚠️ **변수(Variables) 탭이 아니라 Secrets 탭**이어야 합니다.
+   워크플로는 `secrets.CLOUDFLARE_API_TOKEN` 으로만 읽습니다.
+   환경 쪽에 넣었다면 워크플로가 `environment: goobo` 를 선언하고 있으므로 그대로 전달됩니다.
+
 2. **Actions** 탭 → **배포 (Cloudflare Workers)** → **Run workflow**
-   - **처음 한 번**은 `처음 한 번: D1·R2 생성 …` 체크박스를 **켜고** 실행합니다.
-     D1·R2 생성과 `schema.sql` · `seed.sql` 입력까지 한 번에 처리합니다.
-   - 이후에는 체크박스를 **끄고** 실행만 하면 됩니다.
+
+   입력값이 없습니다. **몇 번을 실행해도 안전**합니다.
+   D1·R2 가 없으면 만들고, 이미 있으면 그대로 씁니다.
+   현장 데이터는 `sites` 가 비어 있을 때만 들어가므로, 지운 현장이 되살아나지 않습니다.
 
 3. 워크플로가 하는 일
 
    | 단계 | 내용 |
    |---|---|
    | 연결 확인 | `wrangler whoami` |
-   | D1 주소 채우기 | `d1 list` 로 실제 `database_id` 를 찾아 **실행 환경의** `wrangler.toml` 에만 반영 |
-   | 스키마·데이터 | `처음 한 번` 일 때만 `schema.sql` → `seed.sql` |
+   | D1 준비 | `d1 list` 로 확인 → 없으면 `d1 create` |
+   | R2 준비 | `r2 bucket list` 로 확인 → 없으면 `r2 bucket create` |
+   | D1 주소 채우기 | 실제 `database_id` 를 찾아 **실행 환경의** `wrangler.toml` 에만 반영 |
+   | 스키마 | `schema.sql` (전부 `IF NOT EXISTS` 라 매번 실행해도 안전) |
+   | 현장 데이터 | `sites` 가 0건일 때만 `seed.sql` |
    | 빌드 | `npm ci` → `npm run build` (타입 검사 포함) |
    | 배포 | `wrangler deploy -c worker/wrangler.toml` |
 
