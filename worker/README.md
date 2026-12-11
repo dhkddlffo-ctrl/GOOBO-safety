@@ -122,6 +122,12 @@ npx wrangler dev -c worker/wrangler.toml --port 8787 --local
    워크플로는 `secrets.CLOUDFLARE_API_TOKEN` 으로만 읽습니다.
    환경 쪽에 넣었다면 워크플로가 `environment: goobo` 를 선언하고 있으므로 그대로 전달됩니다.
 
+   ⚠️ **토큰은 한 줄로 넣습니다.** 붙여넣기할 때 끝에 줄바꿈이 따라오면
+   `Headers.set: "..." is an invalid header value` 로 `wrangler whoami` 가 실패합니다.
+   워크플로는 앞뒤 공백·줄바꿈·따옴표를 자동으로 제거하지만,
+   **두 번 붙여넣어 토큰이 두 개 이어붙은 경우**는 자동 복구가 불가능하므로
+   비밀값을 지우고 다시 넣어야 합니다. (그때 요약 화면에 그대로 안내가 뜹니다)
+
 2. **Actions** 탭 → **배포 (Cloudflare Workers)** → **Run workflow**
 
    입력값이 없습니다. **몇 번을 실행해도 안전**합니다.
