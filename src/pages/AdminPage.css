@@ -1922,3 +1922,32 @@
     width: 100%;
   }
 }
+
+/* 전체 내보내기 (ZIP) 카드 — 설계서 §14.3 */
+.zip-export-card {
+  margin-bottom: 1rem;
+}
+
+.zip-progress {
+  margin: 0.75rem 0;
+}
+
+.zip-progress-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.375rem;
+}
+
+.zip-progress-track {
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.zip-progress-bar {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}

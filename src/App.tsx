@@ -8,6 +8,7 @@ import SiteDetailPage from './pages/SiteDetailPage';
 import HqBoardPage from './pages/HqBoardPage';
 import AdminPage from './pages/AdminPage';
 import LoginModal from './components/LoginModal';
+import OfflineGuard from './components/OfflineGuard';
 import Icon from './components/Icon';
 import { currentUserName, initAuth, isAuthenticated, logout } from './utils/auth';
 import { countNewHqPosts, HQ_CHANGED_EVENT, markHqSeen } from './utils/hqStorage';
@@ -162,6 +163,9 @@ function App() {
 
   return (
     <div className="app">
+      {/* 서버 모드에서 인터넷이 끊겼을 때만 표시됩니다 (로컬 모드에서는 아무 것도 안 뜸) */}
+      <OfflineGuard />
+
       {/* Header with Login/Logout */}
       <header className="app-header">
         <div className="container header-content">

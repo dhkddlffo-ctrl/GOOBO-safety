@@ -81,6 +81,11 @@ import {
   type AuditLog,
 } from '../utils/auditStorage';
 import { canManageAccounts, currentRole, getSession } from '../utils/auth';
+import {
+  exportEverythingAsZip,
+  zipExportSupported,
+  type ExportProgress,
+} from '../utils/zipExportBundle';
 
 type AdminTab =
   | 'workstops'
@@ -149,6 +154,11 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
   const [backupMessage, setBackupMessage] = useState('');
   const [backupError, setBackupError] = useState('');
   const [restoreMode, setRestoreMode] = useState<RestoreMode>('merge');
+  /* 전체 내보내기(ZIP) — 설계서 §14.3 탈출 경로 */
+  const [zipBusy, setZipBusy] = useState(false);
+  const [zipProgress, setZipProgress] = useState<ExportProgress | null>(null);
+  const [zipMessage, setZipMessage] = useState('');
+  const [zipError, setZipError] = useState('');
   const [pendingRestore, setPendingRestore] = useState<{
     fileName: string;
     payload: BackupPayload;
@@ -376,6 +386,37 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
       setBackupError(err instanceof Error ? err.message : '백업 파일을 만들지 못했습니다.');
     } finally {
       setBackupBusy(false);
+    }
+  };
+
+  const handleZipExport = async () => {
+    if (zipBusy) return;
+    setZipMessage('');
+    setZipError('');
+    /* 설계서 §14.3 — 서버에 남기지 않고 브라우저에서 만들어 사용자가 보관합니다.
+       owner 만 실행할 수 있습니다. */
+    if (!canManageAccounts()) {
+      setZipError('전체 내보내기는 최고관리자만 실행할 수 있습니다.');
+      return;
+    }
+    setZipBusy(true);
+    setZipProgress({ phase: 'collect', done: 0, total: 1, message: '준비 중…' });
+    try {
+      const result = await exportEverythingAsZip(setZipProgress);
+      const failed = result.failedSources.length
+        ? ` ⚠️ 읽지 못한 저장소: ${result.failedSources.join(', ')}`
+        : '';
+      setZipMessage(
+        `${result.fileName} 을 저장했습니다. ` +
+          `(첨부 ${result.fileCount}건 · 데이터 ${result.dataKeys}종 · ${formatBytes(result.bytes)})` +
+          failed +
+          ' 서버에는 남지 않으니 이 파일을 직접 보관하세요.',
+      );
+    } catch (err) {
+      setZipError(err instanceof Error ? err.message : '전체 내보내기에 실패했습니다.');
+    } finally {
+      setZipBusy(false);
+      setZipProgress(null);
     }
   };
 
@@ -2193,6 +2234,58 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, isLoggedIn }) => {
 
             {backupMessage && <div className="backup-notice is-ok">✅ {backupMessage}</div>}
             {backupError && <div className="backup-notice is-error">⚠️ {backupError}</div>}
+
+            {/* 전체 내보내기 (ZIP) — 설계서 §14.3 탈출 경로 */}
+            <section className="backup-card zip-export-card">
+              <header className="backup-card-head">
+                <span className="backup-card-icon">🗜️</span>
+                <div>
+                  <h3>전체 내보내기 (ZIP)</h3>
+                  <p>
+                    자료 전체를 ZIP 파일 하나로 묶어 내려받습니다. 첨부 원본 · 서류 목록 ·
+                    데이터 · 무결성 대조표(manifest)가 함께 들어갑니다.
+                  </p>
+                </div>
+              </header>
+
+              <ul className="backup-source-list">
+                <li>documents/ — 첨부 원본 (현장문서 · 본사게시판 · 안전인력)</li>
+                <li>data/ — 현장·계정·감사로그 등 원본 JSON</li>
+                <li>manifest.json — 파일별 SHA-256 · CRC32 · 크기 (이전 후 대조용)</li>
+              </ul>
+
+              {zipMessage && <div className="backup-notice is-ok">✅ {zipMessage}</div>}
+              {zipError && <div className="backup-notice is-error">⚠️ {zipError}</div>}
+
+              {zipBusy && zipProgress && (
+                <div className="zip-progress" role="status" aria-live="polite">
+                  <div className="zip-progress-label">{zipProgress.message}</div>
+                  <div className="zip-progress-track">
+                    <div
+                      className="zip-progress-bar"
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.round((zipProgress.done / Math.max(1, zipProgress.total)) * 100),
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <button
+                className="btn btn-primary backup-btn"
+                onClick={handleZipExport}
+                disabled={zipBusy || !zipExportSupported()}
+              >
+                {zipBusy ? 'ZIP 만드는 중…' : '🗜️ 전체 내보내기 (ZIP)'}
+              </button>
+              <p className="backup-hint">
+                ZIP 은 브라우저에서 만들어 이 PC 에 바로 저장됩니다. 서버에는 남지 않습니다.
+                {!zipExportSupported() && ' (이 브라우저에서는 사용할 수 없습니다)'}
+              </p>
+            </section>
 
             <div className="backup-grid">
               {/* 내보내기 */}
