@@ -4,7 +4,13 @@
 
 export interface Env {
   DB: D1Database;
-  BUCKET: R2Bucket;
+  /**
+   * R2 버킷 — 첨부파일 저장 단계에서 씁니다.
+   * R2 는 Cloudflare 대시보드에서 활성화해야 만들어지므로, 켜기 전까지는
+   * wrangler.toml 의 r2_buckets 블록이 꺼져 있고 이 바인딩도 없습니다.
+   * (지금 코드는 R2 를 사용하지 않습니다)
+   */
+  BUCKET?: R2Bucket;
   /**
    * 정적 자산(앱 화면) 바인딩 — Cloudflare Pages 고급 모드에서 자동 주입됩니다.
    * 같은 Worker 가 화면과 API 를 함께 서빙해야 주소 하나로 앱이 열립니다.
