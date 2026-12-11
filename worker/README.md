@@ -123,10 +123,25 @@ bash worker/ci/deploy.sh
 | 2 | 환경변수 `RAW_TOKEN` |
 | 3 | 파일 `worker/ci/.cf-token` |
 
-가장 편한 방법은 파일입니다. **한 번만** 만들어 두면 그다음부터는 명령만 실행하면 됩니다.
+가장 편한 방법은 **토큰 넣기 전용 스크립트**입니다. 토큰을 화면에 보이지 않게 받아서
+저장하고, 붙여넣기 사고를 정리하고, 커밋되지 않는지까지 확인합니다.
 
 ```bash
 cd /home/user/webapp
+bash worker/ci/set-token.sh            # 토큰을 숨김 입력으로 받습니다
+bash worker/ci/set-token.sh --verify   # 넣은 뒤 Cloudflare 인증까지 확인
+```
+
+파이프·환경변수로도 넣을 수 있습니다. (쉘 기록에 남지 않게 주의)
+
+```bash
+CF_TOKEN="토큰" bash worker/ci/set-token.sh
+printf '%s' "토큰" | bash worker/ci/set-token.sh
+```
+
+직접 파일로 만들어도 됩니다.
+
+```bash
 printf '%s' '여기에_토큰' > worker/ci/.cf-token
 chmod 600 worker/ci/.cf-token
 ```
@@ -138,7 +153,7 @@ chmod 600 worker/ci/.cf-token
 
 #### 토큰 형식에 대해
 
-Cloudflare API 토큰은 **`cfut_` 로 시작하는 53자**입니다 (`cfut_` + 49자).
+Cloudflare API 토큰은 **`cfut_`(사용자 소유) 또는 `cfat_`(계정 소유) + 48자 = 53자**입니다.
 그래서 `cfut_` 를 떼고 쓰면 안 되고, 반대로 "접두사가 없는 40자"라고 가정해도 안 됩니다.
 스크립트는 접두사가 있든 없든 **그대로** 쓰고, 붙여넣기 과정에서 끼어든
 따옴표 · 역따옴표 · 공백 · 줄바꿈 · 보이지 않는 문자(ZWSP·NBSP·BOM)만 걷어냅니다.
