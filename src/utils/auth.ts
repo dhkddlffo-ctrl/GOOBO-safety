@@ -24,6 +24,7 @@ import {
 import { logAudit, SESSION_KEY, type SessionLike } from './auditStorage';
 import { apiRequest, ApiError, detectMode, isServerMode, type ServerUser } from './apiClient';
 import { fetchServerUser, syncSitesFromServer } from './serverSync';
+import { syncContentFromServer } from './contentServerSync';
 
 /** 로그인 세션 (감사 로그와 같은 모양을 씁니다) */
 export type AuthSession = SessionLike;
@@ -86,8 +87,9 @@ export const login = async (username: string, password: string): Promise<LoginRe
         body: JSON.stringify({ username: username.trim(), password }),
       });
       writeSession(user);
-      /* 로그인 직후 현장 목록을 서버 기준으로 채워 둡니다. */
+      /* 로그인 직후 현장 목록 · 게시글 · 현장정보 · 안전조직도를 서버 기준으로 채워 둡니다. */
       await syncSitesFromServer();
+      await syncContentFromServer();
       return { ok: true };
     } catch (error) {
       const message =
@@ -190,6 +192,7 @@ export const initAuth = async (): Promise<void> => {
       /* 쿠키가 유효 → 화면 표시용 세션 사본을 다시 채웁니다. */
       writeSession(user);
       await syncSitesFromServer();
+      await syncContentFromServer();
       return;
     }
     /* 쿠키가 만료·없음 → 로컬 사본을 지워 로그아웃 상태로 맞춥니다. */

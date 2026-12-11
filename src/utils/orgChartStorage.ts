@@ -1,5 +1,6 @@
 import { SiteOrgChart, OrgTier, OrgUnit, OrgMember } from '../types';
 import { logAudit } from './auditStorage';
+import { pushOrgChart, pushOrgChartDelete } from './contentServerSync';
 
 /**
  * 현장별 안전 조직도 + 업무분장 저장소
@@ -540,8 +541,11 @@ export const getOrgChart = (siteId: number, siteName: string): SiteOrgChart => {
 export const saveOrgChart = (chart: SiteOrgChart): void => {
   const map = readAll();
   const isNew = !map[String(chart.siteId)];
-  map[String(chart.siteId)] = { ...chart, updatedAt: new Date().toISOString() };
+  const stamped = { ...chart, updatedAt: new Date().toISOString() };
+  map[String(chart.siteId)] = stamped;
   persist(map);
+  /* 서버 모드면 서버에도 반영합니다. (실패해도 로컬 사본은 이미 저장됨) */
+  void pushOrgChart(stamped);
   logAudit({
     action: isNew ? 'create' : 'update',
     area: '안전조직도',
@@ -557,6 +561,8 @@ export const deleteOrgChart = (siteId: number): void => {
   const target = map[String(siteId)];
   delete map[String(siteId)];
   persist(map);
+  /* 서버 모드면 서버에서도 지웁니다. */
+  void pushOrgChartDelete(siteId);
   logAudit({
     action: 'delete',
     area: '안전조직도',

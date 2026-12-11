@@ -228,5 +228,84 @@ export const handleSites = async (ctx: Ctx): Promise<Response | null> => {
     }
   }
 
+  /* ---------- /api/sites/:id/org (안전조직도) ---------- */
+  {
+    const params = matchPath('/api/sites/:id/org', url.pathname);
+    if (params) {
+      const siteId = Number(params.id);
+      const user = requireUser(ctx);
+      await assertSiteAccess(ctx, user, siteId);
+
+      if (ctx.req.method === 'GET') {
+        const row = await ctx.env.DB.prepare(
+          'SELECT site_id, site_name, data_json, updated_at FROM org_charts WHERE site_id = ?',
+        )
+          .bind(siteId)
+          .first<{ site_id: number; site_name: string; data_json: string; updated_at: string }>();
+        /* 아직 저장된 조직도가 없으면 null — 화면이 기본 서식을 씁니다. */
+        if (!row) return json(null);
+        let parsed: unknown = null;
+        try {
+          parsed = JSON.parse(row.data_json);
+        } catch {
+          parsed = null;
+        }
+        return json({
+          siteId: row.site_id,
+          siteName: row.site_name,
+          data: parsed,
+          updatedAt: row.updated_at,
+        });
+      }
+
+      if (ctx.req.method === 'PUT') {
+        const body = await readJson<{ data?: unknown; siteName?: string }>(ctx.req);
+        if (body.data === undefined) {
+          throw new HttpError(400, 'missing_data', '저장할 안전조직도가 없습니다.');
+        }
+        const dataJson = JSON.stringify(body.data);
+        if (dataJson.length > 1024 * 1024) {
+          throw new HttpError(413, 'too_large', '안전조직도가 1MB 를 넘습니다.');
+        }
+        const now = new Date().toISOString();
+        const siteName = (body.siteName ?? (await siteNameOf(ctx, siteId))).slice(0, 200);
+
+        await ctx.env.DB.prepare(
+          `INSERT INTO org_charts (site_id, site_name, data_json, updated_by, updated_at)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(site_id) DO UPDATE SET
+             site_name  = excluded.site_name,
+             data_json  = excluded.data_json,
+             updated_by = excluded.updated_by,
+             updated_at = excluded.updated_at`,
+        )
+          .bind(siteId, siteName, dataJson, user.id, now)
+          .run();
+
+        await logAudit(ctx, {
+          action: 'update',
+          area: '안전조직도',
+          summary: `${siteName} 안전조직도 저장`,
+          siteId,
+          siteName,
+        });
+        return json({ ok: true, updatedAt: now });
+      }
+
+      if (ctx.req.method === 'DELETE') {
+        const siteName = await siteNameOf(ctx, siteId);
+        await ctx.env.DB.prepare('DELETE FROM org_charts WHERE site_id = ?').bind(siteId).run();
+        await logAudit(ctx, {
+          action: 'delete',
+          area: '안전조직도',
+          summary: `${siteName} 안전조직도 삭제`,
+          siteId,
+          siteName,
+        });
+        return json({ ok: true });
+      }
+    }
+  }
+
   return null;
 };

@@ -1,4 +1,5 @@
 import { ContractAmount, SiteInfo, SiteStaff } from '../types';
+import { pushSiteInfo } from './contentServerSync';
 
 const SITE_INFO_KEY = 'gubo_site_info';
 
@@ -200,6 +201,8 @@ export const saveSiteInfo = (info: SiteInfo): void => {
     updatedAt: new Date().toISOString(),
   };
   persist(all);
+  /* 서버 모드면 서버에도 반영합니다. (실패해도 로컬 사본은 이미 저장됨) */
+  void pushSiteInfo(info);
 };
 
 /** 현장 기본정보 입력 여부 (내용이 하나라도 채워졌는지) */

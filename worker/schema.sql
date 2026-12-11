@@ -150,3 +150,46 @@ CREATE TABLE IF NOT EXISTS verification_codes (
   attempts   INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
+
+-- ── 11. 안전조직도 (현장 1곳당 1건) ─────────────────────────────────
+-- 편집기 구조가 복잡해(단계·부서·보직·좌표) 컬럼으로 풀지 않고 JSON 으로
+-- 통째로 보관합니다. 화면 코드가 이미 SiteOrgChart 객체를 그대로 다루기 때문에
+-- 이렇게 두면 저장·복원이 단순해지고, 나중에 필드가 늘어도 스키마를 안 고칩니다.
+CREATE TABLE IF NOT EXISTS org_charts (
+  site_id    INTEGER PRIMARY KEY REFERENCES sites(id) ON DELETE CASCADE,
+  site_name  TEXT NOT NULL DEFAULT '',
+  data_json  TEXT NOT NULL,                        -- SiteOrgChart 전체 JSON
+  updated_by TEXT,
+  updated_at TEXT NOT NULL
+);
+
+-- ── 12. 본사 게시판 글 ──────────────────────────────────────────────
+-- 첨부 '본문'은 여기 넣지 않습니다. 이 표에는 글 정보와 첨부 '정보'만 둡니다.
+-- (파일 본문은 R2 가 켜진 뒤 별도 단계에서 붙입니다)
+CREATE TABLE IF NOT EXISTS hq_posts (
+  id               TEXT PRIMARY KEY,
+  category         TEXT NOT NULL DEFAULT '',
+  subcategory      TEXT,
+  title            TEXT NOT NULL DEFAULT '',
+  body             TEXT,
+  attachments_json TEXT,                           -- HqAttachment[] (파일 본문 제외)
+  series_id        TEXT NOT NULL DEFAULT '',
+  version          TEXT NOT NULL DEFAULT 'v1.0',
+  revision_summary TEXT,
+  status           TEXT NOT NULL DEFAULT 'active', -- active | archived
+  effective_date   TEXT,
+  legal_basis      TEXT,
+  pinned           INTEGER NOT NULL DEFAULT 0,
+  important        INTEGER NOT NULL DEFAULT 0,
+  require_ack      INTEGER NOT NULL DEFAULT 0,
+  tags_json        TEXT,
+  author           TEXT NOT NULL DEFAULT '',
+  author_id        TEXT,
+  views            INTEGER NOT NULL DEFAULT 0,
+  created_at       TEXT NOT NULL,
+  updated_at       TEXT NOT NULL,
+  deleted_at       TEXT                            -- 소프트 삭제
+);
+CREATE INDEX IF NOT EXISTS idx_hq_posts_created ON hq_posts(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hq_posts_series  ON hq_posts(series_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hq_posts_status  ON hq_posts(status);

@@ -21,8 +21,9 @@ import { handleAuth } from './routes/auth';
 import { handleAccounts } from './routes/accounts';
 import { handleSites } from './routes/sites';
 import { handleAudit } from './routes/audit';
+import { handlePosts } from './routes/posts';
 
-const ROUTES = [handleAuth, handleAccounts, handleSites, handleAudit];
+const ROUTES = [handleAuth, handleAccounts, handleSites, handlePosts, handleAudit];
 
 /** 앱을 서빙할 정적 자산이 붙어 있는지 */
 const hasAssets = (env: Env): env is Env & { ASSETS: Fetcher } =>

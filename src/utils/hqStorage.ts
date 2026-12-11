@@ -1,5 +1,11 @@
 import { HqAck, HqAckSummary, HqAttachment, HqCategory, HqPost } from '../types';
 import { HQ_CATEGORY_SEED, HQ_FALLBACK_CATEGORY } from '../data/hqCategories';
+import {
+  pushHqPost,
+  pushHqPostDelete,
+  pushHqPostPatch,
+  pushHqPostView,
+} from './contentServerSync';
 
 /**
  * 본사 게시판 저장소
@@ -355,7 +361,10 @@ export const updateHqCategory = (
   /* 분류명이 바뀌면 글의 분류도 함께 옮깁니다. */
   if (nextName !== originalKey) {
     const posts = readPosts();
+    const moved = posts.filter(p => p.category === originalKey);
     persistPosts(posts.map(p => (p.category === originalKey ? { ...p, category: nextName } : p)));
+    /* 서버 모드면 옮긴 글의 분류도 서버에 반영합니다. */
+    moved.forEach(p => void pushHqPostPatch(p.id, { category: nextName }));
   }
   return { ok: true };
 };
@@ -378,7 +387,10 @@ export const deleteHqCategory = (key: string, reassignTo?: string): HqCategoryRe
 
   if (reassignTo) {
     if (reassignTo === key) return { ok: false, error: '다른 분류를 선택해주세요.' };
+    const moved = posts.filter(p => p.category === key);
     persistPosts(posts.map(p => (p.category === key ? { ...p, category: reassignTo } : p)));
+    /* 서버 모드면 옮긴 글의 분류도 서버에 반영합니다. */
+    moved.forEach(p => void pushHqPostPatch(p.id, { category: reassignTo }));
   }
 
   persistCategories(list.filter(c => c.key !== key));
@@ -478,6 +490,8 @@ export const saveHqPost = (post: HqPost, archiveOthers = false): HqPost => {
   }
 
   persistPosts(posts);
+  /* 서버 모드면 서버에도 반영합니다. (실패해도 로컬 사본은 이미 저장됨) */
+  void pushHqPost(stamped, archiveOthers);
   return stamped;
 };
 
@@ -490,6 +504,9 @@ export const deleteHqPost = async (id: string): Promise<void> => {
   await Promise.all(target.attachments.map(a => deleteHqFile(a.storageKey).catch(() => undefined)));
 
   persistPosts(posts.filter(p => p.id !== id));
+
+  /* 서버 모드면 서버에서도 지웁니다. (서버는 소프트 삭제) */
+  void pushHqPostDelete(id);
 
   /* 확인 기록·즐겨찾기에서도 제거 */
   const acks = readAcks().filter(a => a.postId !== id);
@@ -505,6 +522,8 @@ export const increaseHqViews = (id: string): void => {
   if (index === -1) return;
   posts[index] = { ...posts[index], views: (posts[index].views || 0) + 1 };
   persistPosts(posts);
+  /* 서버 모드면 서버 조회수도 함께 올립니다. */
+  void pushHqPostView(id);
 };
 
 /** 게시글 본문·첨부 정보만 갱신 */
@@ -514,6 +533,8 @@ export const updateHqPost = (id: string, patch: Partial<HqPost>): void => {
   if (index === -1) return;
   posts[index] = { ...posts[index], ...patch, updatedAt: new Date().toISOString() };
   persistPosts(posts);
+  /* 서버 모드면 서버에도 반영합니다. */
+  void pushHqPostPatch(id, patch);
 };
 
 /* ------------------------------------------------------------------ */
