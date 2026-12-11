@@ -93,7 +93,61 @@ npx wrangler dev -c worker/wrangler.toml --port 8787 --local
 
 ## 배포
 
-### A. GitHub Actions (토큰을 채팅·샌드박스에 넣지 않는 방법) — 권장
+### A. 필요할 때 직접 배포 — 권장
+
+배포는 **필요할 때 한 번씩** 실행합니다. 푸시할 때마다 자동으로 나가지 않습니다.
+
+```bash
+bash worker/ci/deploy.sh
+```
+
+이 명령 하나로 아래가 전부 끝납니다.
+
+| 순서 | 내용 |
+|---|---|
+| 1/5 토큰 확인 | 붙여넣기 사고 정리 → `wrangler whoami` 로 인증 확인 |
+| 2/5 D1 · R2 준비 | 없으면 만들고, 있으면 그대로 |
+| 3/5 스키마 · 현장 데이터 | `schema.sql` 은 매번, `seed.sql` 은 `sites` 가 0건일 때만 |
+| 4/5 빌드 | `npm run build` (타입 검사 포함) |
+| 5/5 배포 | `wrangler deploy -c worker/wrangler.toml` |
+
+**몇 번을 실행해도 안전합니다.** 이미 있는 자원은 그대로 쓰고, 지운 현장이 되살아나지 않습니다.
+
+#### 토큰 넣는 곳
+
+스크립트는 아래 순서로 토큰을 찾습니다. **한 곳에만** 넣으면 됩니다.
+
+| 순서 | 방법 |
+|---|---|
+| 1 | 환경변수 `CLOUDFLARE_API_TOKEN` |
+| 2 | 환경변수 `RAW_TOKEN` |
+| 3 | 파일 `worker/ci/.cf-token` |
+
+가장 편한 방법은 파일입니다. **한 번만** 만들어 두면 그다음부터는 명령만 실행하면 됩니다.
+
+```bash
+cd /home/user/webapp
+printf '%s' '여기에_토큰' > worker/ci/.cf-token
+chmod 600 worker/ci/.cf-token
+```
+
+- `worker/ci/.cf-token` 은 **`.gitignore` 에 있어 커밋되지 않습니다.**
+- 토큰은 **Cloudflare 대시보드 > My Profile > API Tokens** 에서 만듭니다.
+  권한: **Workers Scripts : Edit**, **D1 : Edit**, **Workers R2 Storage : Edit**
+- 계정 ID 는 선택입니다. 비워 두면 토큰에 연결된 계정을 자동으로 씁니다.
+
+#### 토큰 형식에 대해
+
+Cloudflare API 토큰은 **`cfut_` 로 시작하는 53자**입니다 (`cfut_` + 49자).
+그래서 `cfut_` 를 떼고 쓰면 안 되고, 반대로 "접두사가 없는 40자"라고 가정해도 안 됩니다.
+스크립트는 접두사가 있든 없든 **그대로** 쓰고, 붙여넣기 과정에서 끼어든
+따옴표 · 역따옴표 · 공백 · 줄바꿈 · 보이지 않는 문자(ZWSP·NBSP·BOM)만 걷어냅니다.
+
+토큰을 채팅에 붙여넣었다면 그 토큰은 **노출된 것**으로 보고 **Roll(재발급)** 하세요.
+
+### B. GitHub Actions (선택 · 지금은 쓰지 않음)
+
+자동 배포가 필요해질 때만 씁니다. 현재는 위 **A** 방식을 씁니다.
 
 워크플로 파일: **`.github/workflows/main.yml`**
 (`main` 에 푸시되면 자동 실행 + Actions 탭에서 수동 실행도 가능)
@@ -134,15 +188,15 @@ npx wrangler dev -c worker/wrangler.toml --port 8787 --local
    워크플로는 `secrets.CLOUDFLARE_API_TOKEN` 으로만 읽습니다.
    환경 쪽에 넣었다면 워크플로가 `environment: goobo` 를 선언하고 있으므로 그대로 전달됩니다.
 
-   ⚠️ **Cloudflare API 토큰은 대개 접두사가 없습니다.**
-   `cfut_...` 처럼 생겼다고 가정하지 마세요. 실제 값은 보통 **40자 안팎의 영문·숫자**
-   무작위 문자열입니다. (전역 API 키인 37자리 16진수도 API 토큰이 아니므로 쓰면 안 됩니다.)
+   ⚠️ **Cloudflare API 토큰은 `cfut_` 로 시작하는 53자**입니다 (`cfut_` + 49자).
+   `cfut_` 접두사를 떼지 말고 **그대로** 넣으세요. (전역 API 키인 37자리 16진수도
+   API 토큰이 아니므로 쓰면 안 됩니다.)
 
    붙여넣기 사고는 `worker/ci/deploy.sh` 가 알아서 복구합니다.
-   끝에 따라온 줄바꿈·CR, 앞뒤 공백, 감싼 따옴표, `이름=값` / `Bearer 값` 형태의
-   이름표, 토큰을 두 번 붙여넣은 경우까지 모두 **첫 토큰만 골라** 진행합니다.
-   정말로 토큰을 못 찾으면 실패하면서, 값은 노출하지 않고 **조각별 글자 수 표**만
-   작업 요약에 남깁니다.
+   끝에 따라온 줄바꿈·CR, 앞뒤 공백, 감싼 따옴표·역따옴표, `이름=값` / `Bearer 값` 형태의
+   이름표, 토큰을 두 번 붙여넣은 경우, 보이지 않는 문자(ZWSP·NBSP·BOM)까지 모두
+   걷어내고 **첫 토큰만 골라** 진행합니다.
+   정말로 토큰을 못 찾으면 실패하면서, 값은 노출하지 않고 **길이만** 알려 줍니다.
 
 2. **Actions** 탭 → **배포 (Cloudflare Workers)** → **Run workflow** (또는 `main` 에 푸시)
 
@@ -171,7 +225,7 @@ npx wrangler dev -c worker/wrangler.toml --port 8787 --local
 
 배포 후 주소 하나로 앱이 열립니다 (`https://gubo-safety-api.<계정>.workers.dev`).
 
-### B. 손으로 실행 (샌드박스에서 토큰이 환경변수로 들어온 경우)
+### C. 손으로 실행 (스크립트 없이 명령만 직접)
 
 ```bash
 npx wrangler whoami                          # 인증 확인
@@ -183,7 +237,7 @@ npx wrangler d1 execute gubo-safety-db --remote --file=worker/seed.sql
 npx wrangler deploy -c worker/wrangler.toml
 ```
 
-### C. Genspark 관리형 호스팅
+### D. Genspark 관리형 호스팅
 1. `.tables/schema.json` 프로비저닝 경로로 D1 이 생성되면 `wrangler.toml` 의 `database_id` 는
    파이프라인이 자동으로 덮어씁니다 (placeholder 그대로 두어도 됨).
 2. `gsk hosted deploy` → 사용자 승인 → `gsk hosted action_wait`.
