@@ -2,14 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { AccidentCase } from '../types';
 import {
   CAUSE_CATEGORIES,
-  calcRates,
   countBy,
   countByMonth,
   filterAccidents,
   filterByPeriod,
   filterDiseases,
   filterPublished,
-  formatRate,
   getCauseCategory,
   getReviewStatus,
   getVictimEmployer,
@@ -19,12 +17,6 @@ import {
   REVIEW_STATUSES,
   topCauses,
 } from '../utils/accidentMetrics';
-import {
-  calcWorkHours,
-  getWorkHours,
-  getWorkHoursMap,
-  setWorkHours,
-} from '../utils/accidentRateBase';
 import './AccidentTrend.css';
 
 interface AccidentTrendProps {
@@ -66,8 +58,7 @@ const EmptyNote: React.FC<{ text: string }> = ({ text }) => (
  * 사고 경향분석
  *
  * 통합 목록이 '한 건씩' 보는 화면이라면, 이 화면은 **기간 전체의 흐름**을 봅니다.
- * 월별 추이 · 심각도 · 원인(4M1E) · 유형 · 현장 · 소속을 집계하고
- * 도수율·강도율(재해율)을 계산합니다.
+ * 월별 추이 · 심각도 · 원인(4M1E) · 유형 · 현장 · 소속을 집계합니다.
  *
  * ⚠️ 모든 사고 통계는 filterAccidents() 를 거칩니다.
  *    질병 사례는 상병명이 location 에, 불인정 사유가 cause 에 들어 있어
@@ -137,66 +128,8 @@ const AccidentTrend: React.FC<AccidentTrendProps> = ({ cases, onPrintReport }) =
     }));
   }, [inPeriod]);
 
-  const lostDays = useMemo(
-    () => accidents.reduce((sum, item) => sum + (item.lostDays ?? 0), 0),
-    [accidents],
-  );
   const reviewPending = inPeriod.filter(isReviewPending).length;
   const actionPending = accidents.filter(isActionPending).length;
-
-  /* ---------------- 재해율 ---------------- */
-  const [hoursInput, setHoursInput] = useState('');
-  const [calcOpen, setCalcOpen] = useState(false);
-  const [workers, setWorkers] = useState('');
-  const [days, setDays] = useState('');
-  const [hoursPerDay, setHoursPerDay] = useState('8');
-  const [hoursNotice, setHoursNotice] = useState('');
-
-  const targetYear = year || String(new Date().getFullYear());
-  const storedHours = getWorkHours(targetYear);
-  const [hoursVersion, setHoursVersion] = useState(0);
-
-  const rateBase = useMemo(() => {
-    /* 연도 미선택 시에는 저장된 값 중 가장 최근 연도를 참고합니다. */
-    if (year) return getWorkHours(year);
-    const keys = Object.keys(getWorkHoursMap()).sort();
-    if (keys.length === 0) return 0;
-    return getWorkHours(keys[keys.length - 1]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [year, hoursVersion]);
-
-  const rates = useMemo(
-    () => calcRates(inPeriod, { totalWorkHours: rateBase }),
-    [inPeriod, rateBase],
-  );
-
-  const saveHours = () => {
-    const value = Number(hoursInput.replace(/[,\s]/g, ''));
-    if (!Number.isFinite(value) || value <= 0) {
-      setHoursNotice('연간 총 근로시간을 1 이상으로 입력해 주세요.');
-      return;
-    }
-    setWorkHours(targetYear, value);
-    setHoursVersion(v => v + 1);
-    setHoursInput('');
-    setHoursNotice(`${targetYear}년 근로시간을 ${value.toLocaleString()}시간으로 저장했습니다.`);
-  };
-
-  const applyCalc = () => {
-    const total = calcWorkHours(Number(workers), Number(days), Number(hoursPerDay));
-    if (total <= 0) {
-      setHoursNotice('인원 · 근로일수 · 1일 근로시간을 확인해 주세요.');
-      return;
-    }
-    setWorkHours(targetYear, total);
-    setHoursVersion(v => v + 1);
-    setCalcOpen(false);
-    setWorkers('');
-    setDays('');
-    setHoursNotice(
-      `${targetYear}년 연간 총 근로시간 ${total.toLocaleString()}시간으로 계산해 저장했습니다.`,
-    );
-  };
 
   const maxMonth = Math.max(...byMonth.map(row => row.count), 0);
   const maxSeverity = Math.max(...bySeverity.map(row => row.count), 0);
@@ -243,11 +176,6 @@ const AccidentTrend: React.FC<AccidentTrendProps> = ({ cases, onPrintReport }) =
           <span className="atr-kpi-value">{diseases.length}</span>
           <span className="atr-kpi-sub">건</span>
         </div>
-        <div className="atr-kpi-item is-days">
-          <span className="atr-kpi-label">근로손실일수</span>
-          <span className="atr-kpi-value">{lostDays.toLocaleString()}</span>
-          <span className="atr-kpi-sub">일</span>
-        </div>
         <div className="atr-kpi-item is-alert">
           <span className="atr-kpi-label">검토 대기</span>
           <span className="atr-kpi-value">{reviewPending}</span>
@@ -259,118 +187,6 @@ const AccidentTrend: React.FC<AccidentTrendProps> = ({ cases, onPrintReport }) =
           <span className="atr-kpi-sub">건</span>
         </div>
       </div>
-
-      {/* ---------- 재해율 ---------- */}
-      <section className="atr-card">
-        <div className="atr-card-head">
-          <h3 className="atr-card-title">📐 재해율 (도수율 · 강도율)</h3>
-          <span className="atr-card-sub">
-            {year ? `${year}년` : '최근 입력 연도'} 연간 총 근로시간 기준
-          </span>
-        </div>
-
-        <div className="atr-rate">
-          <div className="atr-rate-item">
-            <span className="atr-rate-label">도수율</span>
-            <span className="atr-rate-value">{formatRate(rates.frequencyRate)}</span>
-            <span className="atr-rate-formula">(재해건수 × 1,000,000) ÷ 연 총 근로시간</span>
-          </div>
-          <div className="atr-rate-item">
-            <span className="atr-rate-label">강도율</span>
-            <span className="atr-rate-value">{formatRate(rates.severityRate)}</span>
-            <span className="atr-rate-formula">(근로손실일수 × 1,000) ÷ 연 총 근로시간</span>
-          </div>
-          <div className="atr-rate-item is-plain">
-            <span className="atr-rate-label">산출 근거</span>
-            <span className="atr-rate-basis">
-              재해 {rates.caseCount}건 · 손실 {rates.lostDays}일
-              <br />연 총 근로시간 {rateBase > 0 ? `${rateBase.toLocaleString()}시간` : '미입력'}
-            </span>
-          </div>
-        </div>
-
-        {rates.message && <p className="atr-rate-message">※ {rates.message}</p>}
-
-        <div className="atr-hours">
-          <div className="atr-hours-row">
-            <label htmlFor="atr-hours">{targetYear}년 연간 총 근로시간</label>
-            <input
-              id="atr-hours"
-              type="number"
-              min={0}
-              step={1000}
-              value={hoursInput}
-              onChange={e => setHoursInput(e.target.value)}
-              placeholder={storedHours > 0 ? String(storedHours) : '예: 480000'}
-            />
-            <button type="button" className="btn btn-sm" onClick={saveHours}>
-              저장
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-secondary"
-              onClick={() => setCalcOpen(v => !v)}
-              title="인원 × 근로일수 × 1일 근로시간으로 계산합니다."
-            >
-              {calcOpen ? '계산기 닫기' : '계산기'}
-            </button>
-          </div>
-
-          {calcOpen && (
-            <div className="atr-calc">
-              <div className="atr-calc-field">
-                <label htmlFor="atr-workers">인원</label>
-                <input
-                  id="atr-workers"
-                  type="number"
-                  min={0}
-                  value={workers}
-                  onChange={e => setWorkers(e.target.value)}
-                  placeholder="예: 60"
-                />
-              </div>
-              <span className="atr-calc-x">×</span>
-              <div className="atr-calc-field">
-                <label htmlFor="atr-days">연 근로일수</label>
-                <input
-                  id="atr-days"
-                  type="number"
-                  min={0}
-                  value={days}
-                  onChange={e => setDays(e.target.value)}
-                  placeholder="예: 250"
-                />
-              </div>
-              <span className="atr-calc-x">×</span>
-              <div className="atr-calc-field">
-                <label htmlFor="atr-perday">1일 근로시간</label>
-                <input
-                  id="atr-perday"
-                  type="number"
-                  min={0}
-                  step={0.5}
-                  value={hoursPerDay}
-                  onChange={e => setHoursPerDay(e.target.value)}
-                />
-              </div>
-              <span className="atr-calc-x">=</span>
-              <div className="atr-calc-result">
-                {calcWorkHours(Number(workers), Number(days), Number(hoursPerDay)).toLocaleString()}
-                시간
-              </div>
-              <button type="button" className="btn btn-sm btn-primary" onClick={applyCalc}>
-                계산 후 저장
-              </button>
-            </div>
-          )}
-
-          {hoursNotice && (
-            <p className="atr-hours-notice" role="status">
-              {hoursNotice}
-            </p>
-          )}
-        </div>
-      </section>
 
       {/* ---------- 월별 추이 ---------- */}
       <section className="atr-card">

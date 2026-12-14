@@ -3,11 +3,9 @@ import { createPortal } from 'react-dom';
 import { AccidentCase } from '../types';
 import {
   CAUSE_CATEGORIES,
-  calcRates,
   countBy,
   filterAccidents,
   filterDiseases,
-  formatRate,
   getCauseCategory,
   getReviewStatus,
   getVictimEmployer,
@@ -15,7 +13,6 @@ import {
   isReviewPending,
   REVIEW_STATUSES,
 } from '../utils/accidentMetrics';
-import { getWorkHours, getWorkHoursMap } from '../utils/accidentRateBase';
 import { formatDateKo, formatDateTimeKo, formatPrintedAt } from '../utils/accidentReport';
 import { getCaseKind } from '../utils/diseaseOpinion';
 import './AccidentReviewReport.css';
@@ -111,17 +108,6 @@ const AccidentReviewReport: React.FC<AccidentReviewReportProps> = ({
   const accidents = useMemo(() => filterAccidents(cases), [cases]);
   const diseases = useMemo(() => filterDiseases(cases), [cases]);
 
-  const yearKey = useMemo(() => /(\d{4})/.exec(periodLabel)?.[1] ?? '', [periodLabel]);
-
-  /** 재해율 분모 — 연도가 정해졌으면 그 해, 아니면 가장 최근 입력 연도 */
-  const workHours = useMemo(() => {
-    if (yearKey) return getWorkHours(yearKey);
-    const keys = Object.keys(getWorkHoursMap()).sort();
-    return keys.length > 0 ? getWorkHours(keys[keys.length - 1]) : 0;
-  }, [yearKey]);
-
-  const rates = useMemo(() => calcRates(cases, { totalWorkHours: workHours }), [cases, workHours]);
-
   const bySeverity = useMemo(
     () =>
       countBy(accidents, item => item.severity).filter(row =>
@@ -148,10 +134,6 @@ const AccidentReviewReport: React.FC<AccidentReviewReportProps> = ({
     }));
   }, [cases]);
 
-  const lostDays = useMemo(
-    () => accidents.reduce((sum, item) => sum + (item.lostDays ?? 0), 0),
-    [accidents],
-  );
   const reviewPending = useMemo(() => cases.filter(isReviewPending).length, [cases]);
   const actionDone = useMemo(
     () => accidents.filter(item => !isActionPending(item)).length,
@@ -254,77 +236,32 @@ const AccidentReviewReport: React.FC<AccidentReviewReportProps> = ({
                   </td>
                 </tr>
                 <tr>
-                  <th>근로손실일수</th>
-                  <td>
-                    <b>{lostDays.toLocaleString()}</b>일
-                  </td>
                   <th>대책 이행 완료</th>
                   <td>
                     <b>{actionDone}</b> / {accidents.length}건
                   </td>
-                </tr>
-                <tr>
                   <th>검토 완료</th>
                   <td>
                     승인 {approved} · 조건부 {conditional} · 반려 {rejected}
                   </td>
+                </tr>
+                <tr>
                   <th>검토 대기</th>
                   <td>
-                    <b>{reviewPending}</b>건 (검토중 {inProgress} 포함)
+                    <b>{reviewPending}</b>건
+                  </td>
+                  <th>검토중</th>
+                  <td>
+                    <b>{inProgress}</b>건
                   </td>
                 </tr>
               </tbody>
             </table>
           </section>
 
-          {/* ---------- 2. 재해율 ---------- */}
+          {/* ---------- 2. 집계 ---------- */}
           <section className="rv-section">
-            <h4 className="rv-section-title">2. 재해율 (도수율 · 강도율)</h4>
-            <table className="rv-table rv-table-rate">
-              <colgroup>
-                <col style={{ width: '16%' }} />
-                <col style={{ width: '18%' }} />
-                <col style={{ width: '66%' }} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th>구분</th>
-                  <th>산출값</th>
-                  <th>산식 및 근거</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th>도수율</th>
-                  <td className="rv-center rv-strong">{formatRate(rates.frequencyRate)}</td>
-                  <td>
-                    (재해건수 {rates.caseCount}건 × 1,000,000) ÷ 연간 총 근로시간{' '}
-                    {workHours > 0 ? `${workHours.toLocaleString()}시간` : '미입력'}
-                  </td>
-                </tr>
-                <tr>
-                  <th>강도율</th>
-                  <td className="rv-center rv-strong">{formatRate(rates.severityRate)}</td>
-                  <td>
-                    (근로손실일수 {rates.lostDays}일 × 1,000) ÷ 연간 총 근로시간{' '}
-                    {workHours > 0 ? `${workHours.toLocaleString()}시간` : '미입력'}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            {rates.message ? (
-              <p className="rv-note">※ {rates.message}</p>
-            ) : (
-              <p className="rv-note">
-                ※ 도수율은 근로시간 100만 시간당 재해 건수, 강도율은 근로시간 1,000시간당
-                근로손실일수입니다.
-              </p>
-            )}
-          </section>
-
-          {/* ---------- 3. 집계 ---------- */}
-          <section className="rv-section">
-            <h4 className="rv-section-title">3. 심각도 · 원인 분류 · 피해자 소속</h4>
+            <h4 className="rv-section-title">2. 심각도 · 원인 분류 · 피해자 소속</h4>
             <table className="rv-table rv-table-dist">
               <colgroup>
                 <col style={{ width: '19%' }} />
@@ -366,9 +303,9 @@ const AccidentReviewReport: React.FC<AccidentReviewReportProps> = ({
             )}
           </section>
 
-          {/* ---------- 3-2. 검토 현황 ---------- */}
+          {/* ---------- 3. 검토 현황 ---------- */}
           <section className="rv-section">
-            <h4 className="rv-section-title">4. 경영자 검토 현황</h4>
+            <h4 className="rv-section-title">3. 경영자 검토 현황</h4>
             <table className="rv-table rv-table-review">
               <thead>
                 <tr>
@@ -389,9 +326,9 @@ const AccidentReviewReport: React.FC<AccidentReviewReportProps> = ({
             </table>
           </section>
 
-          {/* ---------- 5. 주요 검토 의견 ---------- */}
+          {/* ---------- 4. 주요 검토 의견 ---------- */}
           <section className="rv-section">
-            <h4 className="rv-section-title">5. 주요 검토 의견</h4>
+            <h4 className="rv-section-title">4. 주요 검토 의견</h4>
             {opinions.length === 0 ? (
               <p className="rv-note">※ 등록된 검토 의견이 없습니다.</p>
             ) : (

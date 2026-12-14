@@ -62,6 +62,34 @@ const severityClass = (severity: AccidentCase['severity']): string => {
   return ' is-none';
 };
 
+/** 사고 처리결과(공상·산재·산재(원청)·질병성·미처리) 배지 색 */
+const treatmentClass = (item: AccidentCase): string => {
+  switch (item.treatmentResult) {
+    case '산재':
+      return ' is-heavy';
+    case '산재(원청)':
+      return ' is-death';
+    case '공상':
+      return ' is-light';
+    case '질병성':
+      return ' is-disease';
+    default:
+      return ' is-plain';
+  }
+};
+
+/** 사업(산업)재해조사표 제출 여부 배지 색 */
+const reportClass = (item: AccidentCase): string => {
+  switch (item.disasterReportSubmitted) {
+    case '제출':
+      return ' is-none';
+    case '제출대상 아님':
+      return ' is-plain';
+    default:
+      return ' is-light';
+  }
+};
+
 /** 검토 상태 배지 색 */
 const reviewClass = (item: AccidentCase): string => {
   const status = getReviewStatus(item);
@@ -195,10 +223,6 @@ const AccidentRegistry: React.FC<AccidentRegistryProps> = ({
     return sorted;
   }, [published, kind, siteName, severity, cause, review, from, to, keyword, sort]);
 
-  const filteredLostDays = filtered.reduce(
-    (sum, item) => sum + (getCaseKind(item) === '사고' ? (item.lostDays ?? 0) : 0),
-    0,
-  );
   const pendingReviews = filtered.filter(isReviewPending).length;
   const pendingActions = filtered.filter(
     item => getCaseKind(item) === '사고' && isActionPending(item),
@@ -290,9 +314,6 @@ const AccidentRegistry: React.FC<AccidentRegistryProps> = ({
         </span>
         <span className="arx-chip is-action">
           대책 이행 전 <b>{pendingActions}</b>
-        </span>
-        <span className="arx-chip is-days">
-          근로손실일수 합계 <b>{filteredLostDays.toLocaleString()}일</b>
         </span>
       </div>
 
@@ -472,17 +493,18 @@ const AccidentRegistry: React.FC<AccidentRegistryProps> = ({
         <div className="arx-table-wrap">
           <table className="arx-table">
             <colgroup>
-              <col style={{ width: '7%' }} />
+              <col style={{ width: '5%' }} />
+              <col style={{ width: '10%' }} />
               <col style={{ width: '11%' }} />
-              <col style={{ width: '13%' }} />
-              <col style={{ width: '11%' }} />
-              <col style={{ width: '7%' }} />
-              <col style={{ width: '9%' }} />
-              <col style={{ width: '8%' }} />
-              <col style={{ width: '8%' }} />
+              <col style={{ width: '10%' }} />
               <col style={{ width: '6%' }} />
-              <col style={{ width: '10%' }} />
-              <col style={{ width: '10%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '9%' }} />
+              <col style={{ width: '11%' }} />
             </colgroup>
             <thead>
               <tr>
@@ -494,7 +516,8 @@ const AccidentRegistry: React.FC<AccidentRegistryProps> = ({
                 <th>피해자</th>
                 <th>소속</th>
                 <th>원인 분류</th>
-                <th>손실일수</th>
+                <th>처리결과</th>
+                <th>산업재해조사표</th>
                 <th>검토 상태</th>
                 <th>관리</th>
               </tr>
@@ -543,8 +566,15 @@ const AccidentRegistry: React.FC<AccidentRegistryProps> = ({
                         {getCauseCategory(item)}
                       </span>
                     </td>
-                    <td className="arx-c-days">
-                      {isSick ? '-' : item.lostDays != null ? `${item.lostDays}일` : '-'}
+                    <td>
+                      <span className={`arx-badge${treatmentClass(item)}`}>
+                        {item.treatmentResult || '미처리'}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`arx-badge${reportClass(item)}`}>
+                        {item.disasterReportSubmitted || '미제출'}
+                      </span>
                     </td>
                     <td>
                       <span className={`arx-review${reviewClass(item)}`}>
@@ -615,7 +645,7 @@ const AccidentRegistry: React.FC<AccidentRegistryProps> = ({
       )}
 
       <p className="arx-note">
-        ※ 손실일수·원인 분류는 <b>업무상 사고</b>에만 적용됩니다. 질병 사례는 상병명과 검토 결과만
+        ※ 원인 분류는 <b>업무상 사고</b>에만 적용됩니다. 질병 사례는 상병명과 검토 결과만
         집계합니다.
         <br />※ 줄을 누르면 유형에 맞는 A4 서류가 열리고, 그 자리에서 <b>🖨️ 인쇄 / PDF 저장</b>이
         가능합니다.
