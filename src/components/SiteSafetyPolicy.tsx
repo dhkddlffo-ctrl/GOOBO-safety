@@ -36,6 +36,7 @@ import {
   MAX_FILE_SIZE,
 } from '../utils/documentStorage';
 import { isAuthenticated } from '../utils/auth';
+import SplitEditor from './SplitEditor';
 import './SiteSafetyPolicy.css';
 
 interface SiteSafetyPolicyProps {
@@ -2058,7 +2059,14 @@ const SiteSafetyPolicy: React.FC<SiteSafetyPolicyProps> = ({ siteId, siteName, s
               />
             </div>
           </div>
-          {editor(draft)}
+          {/* 좌: 입력 / 우: 인쇄 서식 그대로의 실시간 미리보기 */}
+          <SplitEditor
+            form={editor(draft)}
+            preview={sheet(draft, sealUrl)}
+            paperWidth={paper === 'A3' ? 1123 : 794}
+            previewLabel={`${docLabel} 미리보기`}
+            previewHint="입력한 내용이 인쇄 서식 그대로 표시됩니다."
+          />
         </div>
       ) : view === 'board' ? (
         boardPanel()

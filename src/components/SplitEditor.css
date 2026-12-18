@@ -1,0 +1,182 @@
+/* ==================================================================== */
+/* 에디터 2분할 — 좌 입력 / 우 A4 미리보기                                */
+/* 클래스 접두사 edv- 로 격리합니다.                                     */
+/* ==================================================================== */
+
+.edv {
+  display: grid;
+  grid-template-columns: minmax(380px, 540px) minmax(0, 1fr);
+  gap: 0.875rem;
+  align-items: start;
+}
+
+/* ---------------- 좌: 입력 폼 ---------------- */
+.edv-form {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+/* ---------------- 우: 미리보기 ---------------- */
+.edv-pv {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: sticky;
+  top: 0.75rem;
+}
+
+.edv-pv-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0 0.25rem;
+}
+
+.edv-pv-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink2);
+  letter-spacing: 0.02em;
+}
+
+.edv-pv-hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.6875rem;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.edv-pv-zoom {
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--mute);
+  background: var(--surface);
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  padding: 0.0625rem 0.4375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.edv-pv-body {
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.75rem;
+  background: #eaeef4;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+}
+
+.edv-paper {
+  margin: 0 auto;
+}
+
+.edv-paper-inner {
+  background: #fff;
+}
+
+/* 좁은 화면 전용 탭 (넓을 때는 숨김) */
+.edv-tabs {
+  display: none;
+}
+
+/* ==================================================================== */
+/* ≤1180px: 2분할 → 1열 + [입력] / [미리보기] 탭                          */
+/* ==================================================================== */
+@media (max-width: 1180px) {
+  .edv {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.625rem;
+  }
+
+  .edv-tabs {
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    background: #eef2f7;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.625rem;
+    align-self: start;
+  }
+
+  .edv-tab {
+    padding: 0.4375rem 1rem;
+    border-radius: 0.4375rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: #55637a;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+
+  .edv-tab.is-active {
+    background: #fff;
+    color: var(--blue);
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.14);
+  }
+
+  .edv.is-form .edv-pv {
+    display: none;
+  }
+
+  .edv.is-pv .edv-form {
+    display: none;
+  }
+
+  .edv-pv {
+    position: static;
+  }
+
+  /* 미리보기는 화면에 맞게 좁게 (가로 스크롤 허용) */
+  .edv-pv-body {
+    padding: 0.625rem;
+  }
+}
+
+/* ==================================================================== */
+/* 인쇄 — 입력 폼·탭·미리보기 머리글 숨김, 배율 1로 되돌림                */
+/* ==================================================================== */
+@media print {
+  .edv {
+    display: block !important;
+    grid-template-columns: none !important;
+  }
+
+  .edv-tabs,
+  .edv-pv-head,
+  .edv-form {
+    display: none !important;
+  }
+
+  .edv-pv {
+    display: block !important;
+    position: static !important;
+  }
+
+  .edv-pv-body {
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+
+  /* 화면용 축소(inline zoom)를 인쇄에서는 끕니다. */
+  .edv-paper {
+    zoom: 1 !important;
+    margin: 0 !important;
+  }
+
+  .edv-paper-inner {
+    width: auto !important;
+  }
+}
