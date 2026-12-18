@@ -26,7 +26,9 @@ export type IconName =
   | 'lock'
   | 'arrow-left'
   | 'check'
-  | 'chart';
+  | 'chart'
+  | 'home'
+  | 'menu';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   shield: (
@@ -120,6 +122,13 @@ const PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   check: <path d="M4.8 12.5l4.7 4.7L19.2 7.4" />,
+  home: (
+    <>
+      <path d="M4.2 11.2L12 4.4l7.8 6.8V20H4.2v-8.8z" />
+      <path d="M9.8 20v-5.6h4.4V20" />
+    </>
+  ),
+  menu: <path d="M4.4 7h15.2M4.4 12h15.2M4.4 17h15.2" />,
   chart: (
     <>
       <path d="M4.2 20V4.2" />

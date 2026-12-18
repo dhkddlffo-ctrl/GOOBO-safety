@@ -9,7 +9,8 @@ import HqBoardPage from './pages/HqBoardPage';
 import AdminPage from './pages/AdminPage';
 import LoginModal from './components/LoginModal';
 import OfflineGuard from './components/OfflineGuard';
-import Icon from './components/Icon';
+import AppShell from './components/AppShell';
+import { ShellGroup } from './components/AppShell';
 import { currentUserName, initAuth, isAuthenticated, logout } from './utils/auth';
 import { countNewHqPosts, HQ_CHANGED_EVENT, markHqSeen } from './utils/hqStorage';
 import './App.css';
@@ -163,60 +164,48 @@ function App() {
     });
   };
 
+  /* 사이드바 메뉴 — 그룹 4개 (대시보드 / 업무 / 자료 / 관리) */
+  const shellGroups: ShellGroup[] = [
+    {
+      title: '대시보드',
+      items: [{ key: 'home', label: '홈', icon: 'home' }],
+    },
+    {
+      title: '업무',
+      items: [
+        { key: 'work-stop', label: '작업중지권', icon: 'shield' },
+        { key: 'suggestion', label: '건의사항', icon: 'bulb' },
+        { key: 'accident-case', label: '사고사례', icon: 'alert' },
+      ],
+    },
+    {
+      title: '자료',
+      items: [
+        { key: 'hq', label: '본사 게시판', icon: 'megaphone', badge: newHqCount },
+        { key: 'documents', label: '현장문서', icon: 'folder' },
+      ],
+    },
+    {
+      title: '관리',
+      items: [{ key: 'admin', label: '관리자', icon: 'chart' }],
+    },
+  ];
+
   return (
-    <div className="app">
+    <>
       {/* 서버 모드에서 인터넷이 끊겼을 때만 표시됩니다 (로컬 모드에서는 아무 것도 안 뜸) */}
       <OfflineGuard />
 
-      {/* Header with Login/Logout */}
-      <header className="app-header">
-        <div className="container header-content">
-          <div className="logo" onClick={() => navigate('home')}>
-            구보공영(주)
-          </div>
-          <nav className="header-nav">
-            <button
-              className={`nav-link${currentPage === 'hq' ? ' is-active' : ''}`}
-              onClick={() => navigate('hq')}
-            >
-              <Icon name="megaphone" size={15} />
-              본사 게시판
-              {newHqCount > 0 && <span className="nav-badge">{newHqCount}</span>}
-            </button>
-            <button
-              className={`nav-link${currentPage === 'documents' ? ' is-active' : ''}`}
-              onClick={() => navigate('documents')}
-            >
-              <Icon name="folder" size={15} />
-              현장문서
-            </button>
-          </nav>
-          <div className="auth-section">
-            {isLoggedIn ? (
-              <div className="user-menu">
-                <span className="admin-badge" title="관리자로 로그인됨">
-                  <Icon name="shield" size={13} />
-                  {userName || '관리자'}
-                </span>
-                <button className="btn-logout" onClick={handleLogout}>
-                  로그아웃
-                </button>
-              </div>
-            ) : (
-              <button
-                className="btn-login"
-                onClick={() => setShowLoginModal(true)}
-                disabled={!authReady}
-              >
-                관리자 로그인
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="app-main">
+      <AppShell
+        groups={shellGroups}
+        currentPage={currentPage}
+        onNavigate={navigate}
+        isLoggedIn={isLoggedIn}
+        userName={userName}
+        authReady={authReady}
+        onLoginClick={() => setShowLoginModal(true)}
+        onLogout={handleLogout}
+      >
         {currentPage === 'home' && <HomePage onNavigate={navigate} />}
         {currentPage === 'hq' && <HqBoardPage onNavigate={navigate} />}
         {currentPage === 'suggestion' && (
@@ -239,13 +228,13 @@ function App() {
           />
         )}
         {currentPage === 'admin' && <AdminPage onNavigate={navigate} isLoggedIn={isLoggedIn} />}
-      </main>
+      </AppShell>
 
       {/* Login Modal */}
       {showLoginModal && (
         <LoginModal onClose={() => setShowLoginModal(false)} onLoginSuccess={handleLoginSuccess} />
       )}
-    </div>
+    </>
   );
 }
 

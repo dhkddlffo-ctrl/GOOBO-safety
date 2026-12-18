@@ -1,0 +1,360 @@
+/* ==================================================================== */
+/* 앱 셸 — 사이드바 + 본문 + (좁은 화면) 하단 4버튼                        */
+/* 클래스 접두사 ps- 로 격리합니다.                                      */
+/* ==================================================================== */
+
+.ps-app {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--canvas);
+}
+
+/* ---------------- 사이드바 ---------------- */
+.ps-side {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--navy);
+  color: #fff;
+  overflow-y: auto;
+  z-index: 100;
+}
+
+.ps-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  text-align: left;
+  padding: 1.125rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.ps-brand-mark {
+  width: 0.5rem;
+  height: 1.5rem;
+  border-radius: 2px;
+  background: #fff;
+  flex-shrink: 0;
+}
+
+.ps-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.0625rem;
+}
+
+.ps-brand-text strong {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.ps-brand-text span {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--navy-300);
+  letter-spacing: 0.02em;
+}
+
+/* ---------------- 메뉴 ---------------- */
+.ps-nav {
+  flex: 1;
+  min-height: 0;
+  padding: 0.75rem 0.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ps-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.ps-group-title {
+  padding: 0 0.625rem 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: rgba(185, 199, 216, 0.75);
+  letter-spacing: 0.06em;
+}
+
+.ps-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.5625rem 0.625rem;
+  border-radius: 7px;
+  color: var(--navy-300);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.ps-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.ps-item.is-active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-weight: 700;
+}
+
+.ps-item-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ps-item-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.0625rem;
+  height: 1.0625rem;
+  padding: 0 0.25rem;
+  background: var(--red);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+/* ---------------- 사이드바 하단 (로그인) ---------------- */
+.ps-side-foot {
+  flex-shrink: 0;
+  padding: 0.875rem 0.75rem 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ps-user {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ps-side-foot .admin-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.ps-auth-btn {
+  padding: 0.4375rem 0.625rem;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: var(--navy-300);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.ps-auth-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.ps-login-btn {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.ps-login-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* ---------------- 좁은 화면 전용 요소 (넓을 때는 숨김) ---------------- */
+.ps-topbar,
+.ps-bnav,
+.ps-scrim {
+  display: none;
+}
+
+/* ---------------- 본문 ---------------- */
+.ps-app .app-main {
+  min-width: 0;
+}
+
+/* ==================================================================== */
+/* 좁은 화면 (≤900px): 사이드바 → drawer, 상단바 · 하단 4버튼 표시       */
+/* ==================================================================== */
+@media (max-width: 900px) {
+  .ps-app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ps-side {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(272px, 82vw);
+    height: auto;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    z-index: 400;
+  }
+
+  .ps-side.is-open {
+    transform: translateX(0);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35);
+  }
+
+  .ps-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 390;
+  }
+
+  .ps-topbar {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    position: sticky;
+    top: 0;
+    z-index: 300;
+    padding: 0.5rem 0.75rem;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: saturate(180%) blur(10px);
+    -webkit-backdrop-filter: saturate(180%) blur(10px);
+    border-bottom: 1px solid var(--line2);
+  }
+
+  .ps-burger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    border-radius: var(--r-sm);
+    color: var(--navy);
+  }
+
+  .ps-burger:hover {
+    background: var(--canvas);
+  }
+
+  .ps-topbar-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 800;
+    color: var(--navy);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ps-topbar-user {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--mute);
+    flex-shrink: 0;
+  }
+
+  .ps-topbar-login {
+    padding: 0.375rem 0.625rem;
+    border-radius: var(--r-sm);
+    background: var(--navy);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* 하단 4버튼 */
+  .ps-bnav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 310;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: saturate(180%) blur(10px);
+    -webkit-backdrop-filter: saturate(180%) blur(10px);
+    border-top: 1px solid var(--line2);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+
+  .ps-bnav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1875rem;
+    padding: 0.5rem 0.25rem 0.4375rem;
+    color: var(--faint);
+    font-size: 0.6875rem;
+    font-weight: 700;
+  }
+
+  .ps-bnav-btn.is-active {
+    color: var(--navy);
+  }
+
+  /* 하단 바에 본문이 가리지 않도록 */
+  .ps-app .app-main {
+    padding-bottom: 3.75rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .ps-topbar-title {
+    font-size: 0.8125rem;
+  }
+
+  .ps-bnav-btn {
+    font-size: 0.625rem;
+  }
+}
+
+/* ==================================================================== */
+/* 인쇄 — 셸(사이드바·상단바·하단바)은 찍지 않습니다                     */
+/* ==================================================================== */
+@media print {
+  .ps-side,
+  .ps-topbar,
+  .ps-bnav,
+  .ps-scrim {
+    display: none !important;
+  }
+
+  .ps-app {
+    display: block !important;
+    grid-template-columns: none !important;
+    background: #fff !important;
+    min-height: 0 !important;
+  }
+
+  .ps-app .app-main {
+    padding-bottom: 0 !important;
+    min-height: 0 !important;
+  }
+}
