@@ -19,7 +19,7 @@ interface HomePageProps {
   onNavigate: (page: string, siteId?: number) => void;
 }
 
-/** 빠른 실행 항목 (행 목록) */
+/** 빠른 이동 칩 (히어로 아래 칩 줄) */
 interface QuickAction {
   page: string;
   title: string;
@@ -105,7 +105,7 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       setNewHqCount(countNewHqPosts());
       const activePosts = getActiveHqPosts();
       setHqTotal(activePosts.length);
-      setRecentPosts(getRecentHqPosts(4));
+      setRecentPosts(getRecentHqPosts(5));
 
       const pending = new Set<string>();
       active.forEach(site => getPendingAckPosts(site.id).forEach(p => pending.add(p.id)));
@@ -138,59 +138,79 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   const hasAlarm = pendingAcks > 0 || newHqCount > 0;
 
   return (
-    <div className="hm-page">
-      <div className="container">
-        {/* ---------- 현황 헤더 ---------- */}
-        <div className="hm-head">
-          <div className="hm-head-main">
-            <span className="hm-eyebrow">구보공영(주) 안전보건</span>
-            <h1 className="hm-title">현장 안전 관리 시스템</h1>
-            <p className="hm-sub">
+    <div className="hs-page">
+      <div className="hs-wrap">
+        {/* ---------- 히어로 (현황 헤더 + KPI 띠) ---------- */}
+        <section className="hs-hero">
+          <div className="hs-hero-main">
+            <span className="hs-hero-eyebrow">구보공영(주) 안전보건</span>
+            <h1 className="hs-hero-title">현장 안전 관리 시스템</h1>
+            <p className="hs-hero-sub">
               근로자 여러분의 목소리를 듣습니다. 안전한 작업환경을 위해 함께 노력하겠습니다.
             </p>
           </div>
-          <span className="hm-today">{today}</span>
+          <span className="hs-hero-date">{today}</span>
+
+          <div className="hs-hero-stats">
+            <div className="hs-stat">
+              <span className="hs-stat-label">진행 현장</span>
+              <span className="hs-stat-value">
+                {sites.length}
+                <em>개</em>
+              </span>
+            </div>
+            <div className="hs-stat">
+              <span className="hs-stat-label">본사 자료</span>
+              <span className="hs-stat-value">
+                {hqTotal}
+                <em>건</em>
+              </span>
+            </div>
+            <div className="hs-stat">
+              <span className="hs-stat-label">필독 미확인</span>
+              <span className={`hs-stat-value${pendingAcks > 0 ? ' is-alert' : ''}`}>
+                {pendingAcks}
+                <em>건</em>
+              </span>
+            </div>
+            <div className="hs-stat">
+              <span className="hs-stat-label">필독 평균 확인률</span>
+              <span className={`hs-stat-value${ackRate < 100 ? ' is-warn' : ' is-ok'}`}>
+                {ackRate}
+                <em>%</em>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------- 빠른 이동 칩 ---------- */}
+        <div className="hs-hchips" role="group" aria-label="빠른 이동">
+          {QUICK_ACTIONS.map(action => (
+            <button
+              key={action.page}
+              type="button"
+              className={`hs-chip tone-${action.tone}`}
+              onClick={() => onNavigate(action.page)}
+              title={action.desc}
+            >
+              <span className="hs-chip-icon">
+                <Icon name={action.icon} size={15} />
+              </span>
+              <span className="hs-chip-label">{action.title}</span>
+              {action.page === 'hq' && newHqCount > 0 && (
+                <span className="hs-chip-badge">{newHqCount}</span>
+              )}
+            </button>
+          ))}
         </div>
 
-        {/* ---------- C안 KPI 띠 ---------- */}
-        <div className="hm-kpi">
-          <div className="hm-kpi-item">
-            <span className="hm-kpi-label">진행 현장</span>
-            <span className="hm-kpi-value">
-              {sites.length}
-              <em>개</em>
-            </span>
-          </div>
-          <div className="hm-kpi-item">
-            <span className="hm-kpi-label">본사 자료</span>
-            <span className="hm-kpi-value">
-              {hqTotal}
-              <em>건</em>
-            </span>
-          </div>
-          <div className="hm-kpi-item">
-            <span className="hm-kpi-label">필독 미확인</span>
-            <span className={`hm-kpi-value${pendingAcks > 0 ? ' is-alert' : ''}`}>
-              {pendingAcks}
-              <em>건</em>
-            </span>
-          </div>
-          <div className="hm-kpi-item">
-            <span className="hm-kpi-label">필독 평균 확인률</span>
-            <span className={`hm-kpi-value${ackRate < 100 ? ' is-warn' : ' is-ok'}`}>
-              {ackRate}
-              <em>%</em>
-            </span>
-          </div>
-        </div>
-
-        {/* ---------- 필독 알림 바 ---------- */}
+        {/* ---------- 필독 알림 ---------- */}
         {hasAlarm && (
-          <button type="button" className="hm-alarm" onClick={() => onNavigate('hq')}>
-            <span className="hm-alarm-icon">
+          <button type="button" className="hs-notice" onClick={() => onNavigate('hq')}>
+            <span className="hs-notice-icon">
               <Icon name="bell" size={18} />
             </span>
-            <span className="hm-alarm-text">
+            <span className="hs-notice-text">
               <strong>본사 게시판 확인이 필요합니다</strong>
               <span>
                 {pendingAcks > 0 && `확인하지 않은 필독 자료 ${pendingAcks}건`}
@@ -198,177 +218,131 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                 {newHqCount > 0 && `새 소식 ${newHqCount}건`}
               </span>
             </span>
-            <span className="hm-alarm-go">
+            <span className="hs-notice-go">
               바로가기
               <Icon name="chevron-right" size={15} />
             </span>
           </button>
         )}
 
-        {/* ---------- 빠른 실행 ---------- */}
-        <section className="hm-section">
-          <div className="hm-section-head">
-            <h2 className="hm-section-title">빠른 실행</h2>
-            <p className="hm-section-sub">자주 쓰는 업무를 바로 시작합니다.</p>
+        {/* ---------- 진행 중인 현장 (카드) ---------- */}
+        <div className="hs-shd">
+          <div className="hs-shd-text">
+            <h2 className="hs-shd-title">진행 중인 현장</h2>
+            <p className="hs-shd-sub">카드를 선택하면 현장정보와 문서보관함으로 이동합니다.</p>
           </div>
+          <span className="hs-count-chip">{sites.length}개 현장</span>
+        </div>
 
-          <div className="hm-actions">
-            {QUICK_ACTIONS.map(action => (
-              <button
-                key={action.page}
-                type="button"
-                className={`hm-action tone-${action.tone}`}
-                onClick={() => onNavigate(action.page)}
-              >
-                <span className="hm-action-icon">
-                  <Icon name={action.icon} size={19} />
-                </span>
-                <span className="hm-action-body">
-                  <span className="hm-action-title">
-                    {action.title}
-                    {action.page === 'hq' && newHqCount > 0 && (
-                      <span className="hm-action-badge">{newHqCount}</span>
-                    )}
-                  </span>
-                  <span className="hm-action-desc">{action.desc}</span>
-                </span>
-                <span className="hm-action-arrow">
-                  <Icon name="chevron-right" size={16} />
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* ---------- 본사 소식 ---------- */}
-        <section className="hm-section">
-          <div className="hm-section-head is-row">
-            <div>
-              <h2 className="hm-section-title">본사 소식</h2>
-              <p className="hm-section-sub">본사에서 최근 배포한 자료입니다.</p>
-            </div>
-            <button type="button" className="hm-text-btn" onClick={() => onNavigate('hq')}>
-              전체 보기
-              <Icon name="chevron-right" size={14} />
-            </button>
-          </div>
-
-          <div className="hm-news">
-            {recentPosts.length === 0 ? (
-              <div className="hm-news-empty">
-                <span className="hm-news-empty-icon">
-                  <Icon name="megaphone" size={20} />
-                </span>
-                <span>아직 배포된 본사 자료가 없습니다.</span>
-              </div>
-            ) : (
-              recentPosts.map(post => {
-                const meta = resolveHqCategoryMeta(post.category);
-                return (
-                  <button
-                    key={post.id}
-                    type="button"
-                    className="hm-news-row"
-                    onClick={() => onNavigate('hq')}
-                  >
-                    <span className="hm-news-cat" style={{ color: meta.color }}>
-                      {post.category}
-                    </span>
-                    <span className="hm-news-title">
-                      {post.pinned && (
-                        <span className="hm-news-pin">
-                          <Icon name="pin" size={13} />
-                        </span>
-                      )}
-                      {post.title}
-                    </span>
-                    <span className="hm-news-ver">{post.version}</span>
-                    <span className="hm-news-date">{formatHqDate(post.createdAt)}</span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </section>
-
-        {/* ---------- 진행 중인 현장 ---------- */}
-        <section className="hm-section">
-          <div className="hm-section-head is-row">
-            <div>
-              <h2 className="hm-section-title">진행 중인 현장</h2>
-              <p className="hm-section-sub">행을 선택하면 현장정보와 문서보관함으로 이동합니다.</p>
-            </div>
-            <span className="hm-count-chip">{sites.length}개 현장</span>
-          </div>
-
-          <div className="hm-sites">
-            <div className="hm-site-head" aria-hidden="true">
-              <span className="hm-col-name">현장명</span>
-              <span className="hm-col-loc">소재지</span>
-              <span className="hm-col-doc">보관문서</span>
-              <span className="hm-col-status">상태</span>
-              <span className="hm-col-go" />
-            </div>
-
+        {sites.length === 0 ? (
+          <div className="hs-empty">등록된 현장이 없습니다.</div>
+        ) : (
+          <div className="hs-cards">
             {sites.map(site => (
               <button
                 key={site.id}
                 type="button"
-                className="hm-site-row"
+                className="hs-card"
                 onClick={() => {
                   sessionStorage.setItem('selectedSiteId', site.id.toString());
                   onNavigate('site-detail', site.id);
                 }}
               >
-                <span className="hm-col-name">
-                  <span className="hm-site-icon">
-                    <Icon name="building" size={16} />
+                <span className="hs-card-top">
+                  <span className="hs-card-icon">
+                    <Icon name="building" size={17} />
                   </span>
-                  <span className="hm-site-name">{site.name}</span>
+                  <span className="hs-card-status">운영중</span>
                 </span>
-                <span className="hm-col-loc">{site.location}</span>
-                <span className="hm-col-doc">
-                  {docCounts[site.id] ?? 0}
-                  <em>건</em>
-                </span>
-                <span className="hm-col-status">
-                  <span className="hm-status">운영중</span>
-                </span>
-                <span className="hm-col-go">
-                  <Icon name="chevron-right" size={16} />
+                <strong className="hs-card-name">{site.name}</strong>
+                <span className="hs-card-loc">{site.location || '소재지 미등록'}</span>
+                <span className="hs-card-foot">
+                  <span className="hs-card-doc">
+                    보관문서 <strong>{docCounts[site.id] ?? 0}</strong>건
+                  </span>
+                  <span className="hs-card-go">
+                    <Icon name="chevron-right" size={16} />
+                  </span>
                 </span>
               </button>
             ))}
-
-            {sites.length === 0 && <div className="hm-sites-empty">등록된 현장이 없습니다.</div>}
           </div>
-        </section>
+        )}
+
+        {/* ---------- 본사 소식 (리스트) ---------- */}
+        <div className="hs-shd">
+          <div className="hs-shd-text">
+            <h2 className="hs-shd-title">본사 소식</h2>
+            <p className="hs-shd-sub">본사에서 최근 배포한 자료입니다.</p>
+          </div>
+          <button type="button" className="hs-text-btn" onClick={() => onNavigate('hq')}>
+            전체 보기
+            <Icon name="chevron-right" size={14} />
+          </button>
+        </div>
+
+        <div className="hs-list">
+          {recentPosts.length === 0 ? (
+            <div className="hs-list-empty">
+              <span className="hs-list-empty-icon">
+                <Icon name="megaphone" size={20} />
+              </span>
+              <span>아직 배포된 본사 자료가 없습니다.</span>
+            </div>
+          ) : (
+            recentPosts.map(post => {
+              const meta = resolveHqCategoryMeta(post.category);
+              return (
+                <button
+                  key={post.id}
+                  type="button"
+                  className="hs-row"
+                  onClick={() => onNavigate('hq')}
+                >
+                  <span className="hs-row-cat" style={{ color: meta.color }}>
+                    {post.category}
+                  </span>
+                  <span className="hs-row-title">
+                    {post.pinned && (
+                      <span className="hs-row-pin">
+                        <Icon name="pin" size={13} />
+                      </span>
+                    )}
+                    {post.title}
+                  </span>
+                  <span className="hs-row-ver">{post.version}</span>
+                  <span className="hs-row-date">{formatHqDate(post.createdAt)}</span>
+                </button>
+              );
+            })
+          )}
+        </div>
 
         {/* ---------- 하단 정보 ---------- */}
-        <section className="hm-info">
-          <div className="hm-info-card">
-            <h3 className="hm-info-title">
+        <section className="hs-info">
+          <div className="hs-info-card">
+            <h3 className="hs-info-title">
               <Icon name="phone" size={16} />
               긴급 연락처
             </h3>
-            <div className="hm-contact">
+            <div className="hs-contact">
               <span>안전팀</span>
               <strong>070-8233-3214</strong>
             </div>
-            <div className="hm-contact">
+            <div className="hs-contact">
               <span>본사</span>
               <strong>02-3444-0411</strong>
             </div>
             <a
-              className="hm-kakao"
+              className="hs-kakao"
               href="https://open.kakao.com/o/s8fVw05h"
               target="_blank"
               rel="noopener noreferrer"
             >
-              <span className="hm-kakao-icon">
+              <span className="hs-kakao-icon">
                 <Icon name="message" size={17} />
               </span>
-              <span className="hm-kakao-body">
+              <span className="hs-kakao-body">
                 <strong>안전팀장과 1:1 소통방</strong>
                 <span>카카오톡으로 바로 상담</span>
               </span>
@@ -376,12 +350,12 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             </a>
           </div>
 
-          <div className="hm-info-card">
-            <h3 className="hm-info-title">
+          <div className="hs-info-card">
+            <h3 className="hs-info-title">
               <Icon name="lock" size={16} />
               개인정보 처리방침
             </h3>
-            <p className="hm-info-text">
+            <p className="hs-info-text">
               제출하신 정보는 안전관리 목적으로만 사용되며, 관련 법령에 따라 안전하게 보호됩니다.
             </p>
           </div>
