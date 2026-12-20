@@ -581,65 +581,99 @@ const SiteDetailPage: React.FC<SiteDetailPageProps> = ({ onNavigate, siteId, ini
           </button>
         </div>
 
-        {/* 탭 */}
-        <div className="sd-tabs">
-          <button
-            className={`sd-tab ${activeTab === 'info' ? 'active' : ''}`}
-            onClick={() => changeTab('info')}
-          >
-            <Icon name="building" size={15} />
-            현장정보
-          </button>
-          <button
-            className={`sd-tab ${activeTab === 'documents' ? 'active' : ''}`}
-            onClick={() => changeTab('documents')}
-          >
-            <Icon name="folder" size={15} />
-            문서보관함 <span className="sd-tab-count">{docs.length}</span>
-          </button>
-          <button
-            className={`sd-tab ${activeTab === 'policy' ? 'active' : ''}`}
-            onClick={() => changeTab('policy')}
-          >
-            <Icon name="check" size={15} />
-            경영방침
-          </button>
-          <button
-            className={`sd-tab ${activeTab === 'emergency' ? 'active' : ''}`}
-            onClick={() => changeTab('emergency')}
-          >
-            <Icon name="phone" size={15} />
-            비상연락망
-          </button>
-          <button
-            className={`sd-tab ${activeTab === 'org' ? 'active' : ''}`}
-            onClick={() => changeTab('org')}
-          >
-            <Icon name="users" size={15} />
-            안전조직도
-          </button>
-          <button
-            className={`sd-tab ${activeTab === 'risk' ? 'active' : ''}`}
-            onClick={() => changeTab('risk')}
-          >
-            <Icon name="alert" size={15} />
-            위험성평가
-          </button>
-          <button
-            className={`sd-tab ${activeTab === 'accident' ? 'active' : ''}`}
-            onClick={() => changeTab('accident')}
-          >
-            <Icon name="message" size={15} />
-            사고사례 <span className="sd-tab-count">{activity.accidents}</span>
-          </button>
-          <button
-            className={`sd-tab ${activeTab === 'activity' ? 'active' : ''}`}
-            onClick={() => changeTab('activity')}
-          >
-            <Icon name="shield" size={15} />
-            안전활동
-          </button>
-        </div>
+        {/* 현장 메뉴(좌측 사이드바) + 본문 */}
+        <div className="sd-shell">
+          <aside className="sd-side" aria-label="현장 메뉴">
+            <nav className="sd-nav">
+              <div className="sd-nav-group">
+                <span className="sd-nav-title">현장</span>
+                <button
+                  type="button"
+                  className={`sd-tab ${activeTab === 'info' ? 'active' : ''}`}
+                  onClick={() => changeTab('info')}
+                  aria-current={activeTab === 'info' ? 'page' : undefined}
+                >
+                  <Icon name="building" size={15} />
+                  <span className="sd-tab-label">현장정보</span>
+                </button>
+                <button
+                  type="button"
+                  className={`sd-tab ${activeTab === 'documents' ? 'active' : ''}`}
+                  onClick={() => changeTab('documents')}
+                  aria-current={activeTab === 'documents' ? 'page' : undefined}
+                >
+                  <Icon name="folder" size={15} />
+                  <span className="sd-tab-label">문서보관함</span>
+                  <span className="sd-tab-count">{docs.length}</span>
+                </button>
+              </div>
+
+              <div className="sd-nav-group">
+                <span className="sd-nav-title">안전문서</span>
+                <button
+                  type="button"
+                  className={`sd-tab ${activeTab === 'policy' ? 'active' : ''}`}
+                  onClick={() => changeTab('policy')}
+                  aria-current={activeTab === 'policy' ? 'page' : undefined}
+                >
+                  <Icon name="check" size={15} />
+                  <span className="sd-tab-label">경영방침</span>
+                </button>
+                <button
+                  type="button"
+                  className={`sd-tab ${activeTab === 'emergency' ? 'active' : ''}`}
+                  onClick={() => changeTab('emergency')}
+                  aria-current={activeTab === 'emergency' ? 'page' : undefined}
+                >
+                  <Icon name="phone" size={15} />
+                  <span className="sd-tab-label">비상연락망</span>
+                </button>
+                <button
+                  type="button"
+                  className={`sd-tab ${activeTab === 'org' ? 'active' : ''}`}
+                  onClick={() => changeTab('org')}
+                  aria-current={activeTab === 'org' ? 'page' : undefined}
+                >
+                  <Icon name="users" size={15} />
+                  <span className="sd-tab-label">안전조직도</span>
+                </button>
+                <button
+                  type="button"
+                  className={`sd-tab ${activeTab === 'risk' ? 'active' : ''}`}
+                  onClick={() => changeTab('risk')}
+                  aria-current={activeTab === 'risk' ? 'page' : undefined}
+                >
+                  <Icon name="alert" size={15} />
+                  <span className="sd-tab-label">위험성평가</span>
+                </button>
+              </div>
+
+              <div className="sd-nav-group">
+                <span className="sd-nav-title">활동</span>
+                <button
+                  type="button"
+                  className={`sd-tab ${activeTab === 'accident' ? 'active' : ''}`}
+                  onClick={() => changeTab('accident')}
+                  aria-current={activeTab === 'accident' ? 'page' : undefined}
+                >
+                  <Icon name="message" size={15} />
+                  <span className="sd-tab-label">사고사례</span>
+                  <span className="sd-tab-count">{activity.accidents}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`sd-tab ${activeTab === 'activity' ? 'active' : ''}`}
+                  onClick={() => changeTab('activity')}
+                  aria-current={activeTab === 'activity' ? 'page' : undefined}
+                >
+                  <Icon name="shield" size={15} />
+                  <span className="sd-tab-label">안전활동</span>
+                </button>
+              </div>
+            </nav>
+          </aside>
+
+          <div className="sd-main">
 
         {/* ============ 현장정보 탭 ============ */}
         {activeTab === 'info' && (
@@ -1389,6 +1423,8 @@ const SiteDetailPage: React.FC<SiteDetailPageProps> = ({ onNavigate, siteId, ini
             </div>
           </div>
         )}
+          </div>
+        </div>
       </div>
 
       {/* ============ 관리자(안전인력) 추가/수정 모달 ============ */}
