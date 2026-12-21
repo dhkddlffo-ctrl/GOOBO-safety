@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { createContext, useCallback, useEffect, useMemo, useState } from 'react';
 import Icon, { IconName } from './Icon';
 import './AppShell.css';
 
@@ -31,6 +31,19 @@ const BOTTOM_ITEMS: ShellNavItem[] = [
   { key: 'admin', label: '관리자', icon: 'shield' },
 ];
 
+/**
+ * 사이드바 메뉴 슬롯 — 현장 상세처럼 "그 화면 전용 메뉴"가 있는 페이지가
+ * 자기 메뉴를 앱 사이드바 안에 넣을 수 있게 합니다. (createPortal 이용)
+ */
+export interface ShellSlot {
+  /** 사이드바 안 슬롯 요소 (아직 마운트 전이면 null) */
+  menu: HTMLElement | null;
+  /** 좁은 화면 drawer 를 닫습니다 */
+  closeDrawer: () => void;
+}
+
+export const ShellSlotContext = createContext<ShellSlot>({ menu: null, closeDrawer: () => {} });
+
 interface AppShellProps {
   groups: ShellGroup[];
   currentPage: string;
@@ -55,6 +68,9 @@ const AppShell: React.FC<AppShellProps> = ({
   children,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [slotEl, setSlotEl] = useState<HTMLDivElement | null>(null);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const slotValue = useMemo(() => ({ menu: slotEl, closeDrawer }), [slotEl, closeDrawer]);
 
   /* 사이드바로 이동하면 drawer 를 닫습니다. */
   useEffect(() => {
@@ -98,6 +114,7 @@ const AppShell: React.FC<AppShellProps> = ({
   );
 
   return (
+    <ShellSlotContext.Provider value={slotValue}>
     <div className="ps-app">
       {/* ---------- 사이드바 ---------- */}
       <aside className={`ps-side${drawerOpen ? ' is-open' : ''}`} aria-label="주 메뉴">
@@ -110,6 +127,8 @@ const AppShell: React.FC<AppShellProps> = ({
         </button>
 
         <nav className="ps-nav">
+          {/* 이 화면 전용 메뉴가 들어오는 자리 (없으면 비어 있음) */}
+          <div className="ps-slot" ref={setSlotEl} />
           {groups.map(group => (
             <div key={group.title} className="ps-group">
               <span className="ps-group-title">{group.title}</span>
@@ -195,6 +214,7 @@ const AppShell: React.FC<AppShellProps> = ({
         })}
       </nav>
     </div>
+    </ShellSlotContext.Provider>
   );
 };
 

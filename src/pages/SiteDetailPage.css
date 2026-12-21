@@ -106,94 +106,6 @@
   margin-top: 0.125rem;
 }
 
-/* ---------------- 현장 메뉴(좌측 사이드바) + 본문 ---------------- */
-.sd-shell {
-  display: grid;
-  grid-template-columns: 12.5rem minmax(0, 1fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-.sd-side {
-  position: sticky;
-  top: 0.75rem;
-  background: white;
-  padding: 0.625rem;
-  border-radius: 0.75rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-.sd-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-}
-
-.sd-nav-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.sd-nav-title {
-  display: block;
-  padding: 0 0.5625rem 0.3125rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: #9ca3af;
-}
-
-.sd-main {
-  min-width: 0;
-}
-
-/* ---------------- 현장 메뉴 항목 ---------------- */
-.sd-tab {
-  display: flex;
-  align-items: center;
-  gap: 0.4375rem;
-  width: 100%;
-  text-align: left;
-  padding: 0.5rem 0.5625rem;
-  background: transparent;
-  border: none;
-  border-radius: 0.5rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #4b5563;
-  cursor: pointer;
-  transition: all 0.2s;
-  font-family: inherit;
-  white-space: nowrap;
-}
-
-.sd-tab:hover {
-  background: #f3f6fa;
-  color: #1f2937;
-}
-
-.sd-tab.active {
-  background: #e8f0fb;
-  color: #14416f;
-  font-weight: 700;
-}
-
-.sd-tab-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sd-tab-count {
-  margin-left: auto;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  background: rgba(0, 0, 0, 0.08);
-  padding: 0.0625rem 0.375rem;
-  border-radius: 999px;
-}
-
 /* ---------------- 현장 바로가기 (홈 카드에서 이관) ---------------- */
 .sd-quick {
   display: grid;
@@ -1565,11 +1477,6 @@
     grid-template-columns: 1fr;
   }
 
-  .sd-tab {
-    font-size: 0.8125rem;
-    padding: 0.5rem 0.625rem;
-  }
-
   .sd-activity-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1582,66 +1489,5 @@
 
   .sd-info-value {
     text-align: left;
-  }
-}
-
-/* ==================================================================== */
-/* 좁은 화면 — 현장 메뉴를 가로 스크롤 줄로 접습니다                       */
-/* ==================================================================== */
-@media (max-width: 900px) {
-  .sd-shell {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
-  }
-
-  .sd-side {
-    position: static;
-    padding: 0.375rem;
-    overflow-x: auto;
-  }
-
-  .sd-nav {
-    flex-direction: row;
-    gap: 0.5rem;
-    align-items: center;
-  }
-
-  .sd-nav-group {
-    flex-direction: row;
-    gap: 0.25rem;
-    flex-shrink: 0;
-  }
-
-  .sd-nav-title {
-    padding: 0 0.25rem;
-    align-self: center;
-  }
-
-  .sd-tab {
-    width: auto;
-  }
-
-  .sd-tab-count {
-    margin-left: 0.1875rem;
-  }
-}
-
-/* ==================================================================== */
-/* 인쇄 — 현장 메뉴 숨김, 본문만 용지 폭 그대로                           */
-/* ==================================================================== */
-@media print {
-  .sd-side {
-    display: none !important;
-  }
-
-  .sd-shell {
-    display: block !important;
-    grid-template-columns: none !important;
-    gap: 0 !important;
-  }
-
-  .sd-main {
-    display: block !important;
-    min-width: 0 !important;
   }
 }

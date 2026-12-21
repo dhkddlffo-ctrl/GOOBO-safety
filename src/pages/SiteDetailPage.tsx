@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ContractAmount,
   ContractAttachment,
@@ -66,7 +67,8 @@ import SafetyOrgChart from '../components/SafetyOrgChart';
 import RiskAssessmentPane from '../components/RiskAssessmentPane';
 import AccidentCasePane from '../components/AccidentCasePane';
 import SiteSafetyPolicy from '../components/SiteSafetyPolicy';
-import Icon from '../components/Icon';
+import { ShellSlotContext } from '../components/AppShell';
+import Icon, { IconName } from '../components/Icon';
 import './SiteDetailPage.css';
 
 interface SiteDetailPageProps {
@@ -162,6 +164,9 @@ const SiteDetailPage: React.FC<SiteDetailPageProps> = ({ onNavigate, siteId, ini
     () => summarizeSite(siteId ?? 0, site?.name ?? '', siteInfo?.staff ?? []),
     [siteId, site?.name, siteInfo?.staff],
   );
+
+  /** 앱 사이드바의 페이지 전용 메뉴 슬롯 (현장 메뉴를 여기로 포털 렌더) */
+  const shellSlot = useContext(ShellSlotContext);
 
   if (!site) {
     return (
@@ -494,9 +499,57 @@ const SiteDetailPage: React.FC<SiteDetailPageProps> = ({ onNavigate, siteId, ini
     onNavigate('site-detail', site.id, tab);
   };
 
+  /* ---------------- 사이드바로 내보낼 현장 메뉴 ---------------- */
+  const siteMenuItem = (tab: Tab, label: string, icon: IconName, badge?: number) => (
+    <button
+      type="button"
+      className={`ps-item${activeTab === tab ? ' is-active' : ''}`}
+      onClick={() => {
+        changeTab(tab);
+        shellSlot.closeDrawer();
+      }}
+      aria-current={activeTab === tab ? 'page' : undefined}
+    >
+      <Icon name={icon} size={15} />
+      <span className="ps-item-label">{label}</span>
+      {badge !== undefined && <span className="ps-item-badge">{badge}</span>}
+    </button>
+  );
+
+  const siteMenu = (
+    <div className="ps-site-menu" aria-label="현장 메뉴">
+      <div className="ps-site-head">
+        <span className="ps-site-caption">현재 현장</span>
+        <strong className="ps-site-name">{site.name}</strong>
+      </div>
+
+      <div className="ps-group">
+        <span className="ps-group-title">현장</span>
+        {siteMenuItem('info', '현장정보', 'building')}
+        {siteMenuItem('documents', '문서보관함', 'folder', docs.length)}
+      </div>
+
+      <div className="ps-group">
+        <span className="ps-group-title">안전문서</span>
+        {siteMenuItem('policy', '경영방침', 'check')}
+        {siteMenuItem('emergency', '비상연락망', 'phone')}
+        {siteMenuItem('org', '안전조직도', 'users')}
+        {siteMenuItem('risk', '위험성평가', 'alert')}
+      </div>
+
+      <div className="ps-group">
+        <span className="ps-group-title">활동</span>
+        {siteMenuItem('accident', '사고사례', 'message', activity.accidents)}
+        {siteMenuItem('activity', '안전활동', 'shield')}
+      </div>
+    </div>
+  );
+
   /* ---------------- 렌더 ---------------- */
   return (
     <div className="site-detail-page">
+      {/* 현장 메뉴는 앱 좌측 네이비 사이드바 안(슬롯)으로 포털 렌더 */}
+      {shellSlot.menu && createPortal(siteMenu, shellSlot.menu)}
       <div className="container">
         {/* 헤더 */}
         <div className="sd-header">
@@ -580,100 +633,6 @@ const SiteDetailPage: React.FC<SiteDetailPageProps> = ({ onNavigate, siteId, ini
             <span className="sd-quick-count">{activity.accidents}</span>
           </button>
         </div>
-
-        {/* 현장 메뉴(좌측 사이드바) + 본문 */}
-        <div className="sd-shell">
-          <aside className="sd-side" aria-label="현장 메뉴">
-            <nav className="sd-nav">
-              <div className="sd-nav-group">
-                <span className="sd-nav-title">현장</span>
-                <button
-                  type="button"
-                  className={`sd-tab ${activeTab === 'info' ? 'active' : ''}`}
-                  onClick={() => changeTab('info')}
-                  aria-current={activeTab === 'info' ? 'page' : undefined}
-                >
-                  <Icon name="building" size={15} />
-                  <span className="sd-tab-label">현장정보</span>
-                </button>
-                <button
-                  type="button"
-                  className={`sd-tab ${activeTab === 'documents' ? 'active' : ''}`}
-                  onClick={() => changeTab('documents')}
-                  aria-current={activeTab === 'documents' ? 'page' : undefined}
-                >
-                  <Icon name="folder" size={15} />
-                  <span className="sd-tab-label">문서보관함</span>
-                  <span className="sd-tab-count">{docs.length}</span>
-                </button>
-              </div>
-
-              <div className="sd-nav-group">
-                <span className="sd-nav-title">안전문서</span>
-                <button
-                  type="button"
-                  className={`sd-tab ${activeTab === 'policy' ? 'active' : ''}`}
-                  onClick={() => changeTab('policy')}
-                  aria-current={activeTab === 'policy' ? 'page' : undefined}
-                >
-                  <Icon name="check" size={15} />
-                  <span className="sd-tab-label">경영방침</span>
-                </button>
-                <button
-                  type="button"
-                  className={`sd-tab ${activeTab === 'emergency' ? 'active' : ''}`}
-                  onClick={() => changeTab('emergency')}
-                  aria-current={activeTab === 'emergency' ? 'page' : undefined}
-                >
-                  <Icon name="phone" size={15} />
-                  <span className="sd-tab-label">비상연락망</span>
-                </button>
-                <button
-                  type="button"
-                  className={`sd-tab ${activeTab === 'org' ? 'active' : ''}`}
-                  onClick={() => changeTab('org')}
-                  aria-current={activeTab === 'org' ? 'page' : undefined}
-                >
-                  <Icon name="users" size={15} />
-                  <span className="sd-tab-label">안전조직도</span>
-                </button>
-                <button
-                  type="button"
-                  className={`sd-tab ${activeTab === 'risk' ? 'active' : ''}`}
-                  onClick={() => changeTab('risk')}
-                  aria-current={activeTab === 'risk' ? 'page' : undefined}
-                >
-                  <Icon name="alert" size={15} />
-                  <span className="sd-tab-label">위험성평가</span>
-                </button>
-              </div>
-
-              <div className="sd-nav-group">
-                <span className="sd-nav-title">활동</span>
-                <button
-                  type="button"
-                  className={`sd-tab ${activeTab === 'accident' ? 'active' : ''}`}
-                  onClick={() => changeTab('accident')}
-                  aria-current={activeTab === 'accident' ? 'page' : undefined}
-                >
-                  <Icon name="message" size={15} />
-                  <span className="sd-tab-label">사고사례</span>
-                  <span className="sd-tab-count">{activity.accidents}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`sd-tab ${activeTab === 'activity' ? 'active' : ''}`}
-                  onClick={() => changeTab('activity')}
-                  aria-current={activeTab === 'activity' ? 'page' : undefined}
-                >
-                  <Icon name="shield" size={15} />
-                  <span className="sd-tab-label">안전활동</span>
-                </button>
-              </div>
-            </nav>
-          </aside>
-
-          <div className="sd-main">
 
         {/* ============ 현장정보 탭 ============ */}
         {activeTab === 'info' && (
@@ -1423,8 +1382,6 @@ const SiteDetailPage: React.FC<SiteDetailPageProps> = ({ onNavigate, siteId, ini
             </div>
           </div>
         )}
-          </div>
-        </div>
       </div>
 
       {/* ============ 관리자(안전인력) 추가/수정 모달 ============ */}
