@@ -96,6 +96,10 @@ const SiteDetailPage: React.FC<SiteDetailPageProps> = ({ onNavigate, siteId, ini
   const [docs, setDocs] = useState<SiteDocument[]>([]);
   const [activeTab, setActiveTab] = useState<Tab>(isTab(initialTab) ? initialTab : 'info');
   const [canManage, setCanManage] = useState(false);
+  /** 문서보관함 분류 필터 (사이드바 하위 메뉴와 공유) — '전체' 또는 분류명 */
+  const [docCategory, setDocCategory] = useState<string>('전체');
+  /** 사이드바의 문서 분류 하위 메뉴 펼침 여부 */
+  const [docMenuOpen, setDocMenuOpen] = useState(false);
 
   const categories = useCategories();
 
@@ -150,7 +154,14 @@ const SiteDetailPage: React.FC<SiteDetailPageProps> = ({ onNavigate, siteId, ini
       });
     }
     setCanManage(isAuthenticated());
+    setDocCategory('전체');
+    setDocMenuOpen(false);
   }, [siteId]);
+
+  /** 문서보관함 탭으로 들어오면 사이드바의 분류 하위 메뉴를 펼칩니다. */
+  useEffect(() => {
+    if (activeTab === 'documents') setDocMenuOpen(true);
+  }, [activeTab]);
 
   /** 분류 목록 변경(추가·삭제)이 즉시 반영되도록 categories 를 의존성에 포함
    *  (Rules of Hooks: 조기 return 이전에 모든 훅이 호출되어야 함) */
@@ -516,6 +527,14 @@ const SiteDetailPage: React.FC<SiteDetailPageProps> = ({ onNavigate, siteId, ini
     </button>
   );
 
+  /** 사이드바 하위 메뉴 — 문서 분류 선택 (문서보관함 탭으로 이동 + 해당 분류로 필터) */
+  const selectDocCategory = (key: string) => {
+    setDocCategory(key);
+    changeTab('documents');
+    setDocMenuOpen(true);
+    shellSlot.closeDrawer();
+  };
+
   const siteMenu = (
     <div className="ps-site-menu" aria-label="현장 메뉴">
       <div className="ps-site-head">
@@ -526,7 +545,65 @@ const SiteDetailPage: React.FC<SiteDetailPageProps> = ({ onNavigate, siteId, ini
       <div className="ps-group">
         <span className="ps-group-title">현장</span>
         {siteMenuItem('info', '현장정보', 'building')}
-        {siteMenuItem('documents', '문서보관함', 'folder', docs.length)}
+
+        {/* 문서보관함 — 펼치면 분류(안전보건관리대장·안전계획서·안전관리비 …) 하위 메뉴 */}
+        <div className="ps-item-row">
+          <button
+            type="button"
+            className={`ps-item${activeTab === 'documents' ? ' is-active' : ''}`}
+            onClick={() => {
+              setDocCategory('전체');
+              changeTab('documents');
+              setDocMenuOpen(true);
+              shellSlot.closeDrawer();
+            }}
+            aria-current={activeTab === 'documents' ? 'page' : undefined}
+          >
+            <Icon name="folder" size={15} />
+            <span className="ps-item-label">문서보관함</span>
+            <span className="ps-item-badge">{docs.length}</span>
+          </button>
+          <button
+            type="button"
+            className={`ps-caret${docMenuOpen ? ' is-open' : ''}`}
+            onClick={() => setDocMenuOpen(v => !v)}
+            aria-expanded={docMenuOpen}
+            aria-label="문서 분류 펼치기"
+            title="문서 분류 펼치기"
+          >
+            <Icon name="chevron-down" size={14} />
+          </button>
+        </div>
+
+        {docMenuOpen && (
+          <div className="ps-site-sub">
+            <button
+              type="button"
+              className={`ps-subitem${
+                activeTab === 'documents' && docCategory === '전체' ? ' is-active' : ''
+              }`}
+              onClick={() => selectDocCategory('전체')}
+            >
+              <span className="ps-subitem-dot ps-subitem-dot-all" />
+              <span className="ps-item-label">전체 문서</span>
+              <span className="ps-subitem-count">{docs.length}</span>
+            </button>
+            {summaryCategories.map(meta => (
+              <button
+                type="button"
+                key={meta.key}
+                className={`ps-subitem${
+                  activeTab === 'documents' && docCategory === meta.key ? ' is-active' : ''
+                }`}
+                onClick={() => selectDocCategory(meta.key)}
+              >
+                <span className="ps-subitem-dot" style={{ background: meta.color }} />
+                <span className="ps-item-label">{meta.key}</span>
+                <span className="ps-subitem-count">{docCountByCategory(meta.key)}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="ps-group">
@@ -1236,7 +1313,12 @@ const SiteDetailPage: React.FC<SiteDetailPageProps> = ({ onNavigate, siteId, ini
               ))}
             </div>
 
-            <DocumentArchive siteId={site.id} siteName={site.name} />
+            <DocumentArchive
+              siteId={site.id}
+              siteName={site.name}
+              category={docCategory}
+              onCategoryChange={setDocCategory}
+            />
           </div>
         )}
 

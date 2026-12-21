@@ -30,6 +30,10 @@ import './DocumentArchive.css';
 interface DocumentArchiveProps {
   siteId: number;
   siteName: string;
+  /** 선택된 문서 분류 (사이드바 등 외부에서 지정). 넘기면 분류 선택이 외부와 동기화됩니다. */
+  category?: string;
+  /** 분류 선택 변경 알림 (사이드바 하위 메뉴의 활성 표시용) */
+  onCategoryChange?: (key: string) => void;
 }
 
 const formatDateTime = (iso: string): string =>
@@ -46,11 +50,18 @@ const formatDateTime = (iso: string): string =>
  * - 안전보건관리대장 / 안전계획서 / 안전관리비 / 교육일지 등 분류별 보관
  * - 분류는 관리자가 직접 추가·수정·삭제할 수 있습니다.
  */
-const DocumentArchive: React.FC<DocumentArchiveProps> = ({ siteId, siteName }) => {
+const DocumentArchive: React.FC<DocumentArchiveProps> = ({
+  siteId,
+  siteName,
+  category,
+  onCategoryChange,
+}) => {
   const categories = useCategories();
   const [docs, setDocs] = useState<SiteDocument[]>([]);
   const [canManage, setCanManage] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<string>('전체');
+  const [localCategory, setLocalCategory] = useState<string>('전체');
+  /** 외부(사이드바)에서 분류를 지정하면 그 값을, 아니면 내부 선택값을 사용 */
+  const activeCategory = category ?? localCategory;
   const [activeSub, setActiveSub] = useState<string>('전체');
   const [searchTerm, setSearchTerm] = useState('');
   const [showCategoryManager, setShowCategoryManager] = useState(false);
@@ -109,11 +120,17 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({ siteId, siteName }) =
     [activeCategory, categories],
   );
 
-  /** 분류 변경 시 소분류 필터 초기화 */
+  /** 분류 변경 시 소분류 필터 초기화 (내부 카드·외부 사이드바 공통) */
   const selectCategory = (key: string) => {
-    setActiveCategory(key);
+    setLocalCategory(key);
     setActiveSub('전체');
+    onCategoryChange?.(key);
   };
+
+  /** 밖에서 분류가 바뀌면(사이드바 클릭) 소분류 필터도 초기화 */
+  useEffect(() => {
+    setActiveSub('전체');
+  }, [activeCategory]);
 
   /** 목록 + 기존 문서에만 남아있는 분류까지 합쳐서 표시 */
   const visibleCategories: CategoryMeta[] = useMemo(
@@ -284,7 +301,7 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({ siteId, siteName }) =
       <div className="da-category-grid">
         <button
           className={`da-category-card ${activeCategory === '전체' ? 'active' : ''}`}
-          onClick={() => setActiveCategory('전체')}
+          onClick={() => selectCategory('전체')}
         >
           <span className="da-cat-icon">🗂️</span>
           <div className="da-cat-body">
