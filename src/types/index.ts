@@ -73,13 +73,22 @@ export interface SiteDocument {
   /** 소분류 (해당 분류에 소분류가 없으면 undefined) */
   subcategory?: CategorySub;
   period?: string; // 해당 연월/기간 (예: 2026-11, 2026년 1분기)
+  /** 첨부파일이 없는 게시글(글쓰기)은 '' 입니다 */
   fileName: string;
   fileSize: number; // bytes
   fileType: string; // MIME type
   version: string; // 예: v1.0
   uploadedBy: string;
   description?: string;
-  storageKey: string; // IndexedDB 파일 키 (추후 R2 오브젝트 키로 교체 가능)
+  storageKey: string; // IndexedDB 파일 키 (추후 R2 오브젝트 키로 교체 가능) — 파일이 없으면 ''
+  /** 본문 글 (파일 없이 작성한 게시글) */
+  body?: string;
+  /** 공지 — 목록 최상단에 고정 */
+  notice?: boolean;
+  /** 중요 표시 */
+  important?: boolean;
+  /** 필독 — 현장 확인 필요 */
+  requireAck?: boolean;
   createdAt: string;
 }
 

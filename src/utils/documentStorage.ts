@@ -40,6 +40,10 @@ export const isPreviewable = (fileName: string): boolean =>
 /** 확장자별 아이콘 + 색상 */
 export const getFileMeta = (fileName: string): { icon: string; color: string; label: string } => {
   const ext = getExtension(fileName);
+  /* 첨부파일이 없는 글쓰기 게시글 */
+  if (!fileName.trim()) {
+    return { icon: '📝', color: '#475569', label: '글' };
+  }
   switch (ext) {
     case 'pdf':
       return { icon: '📕', color: '#dc2626', label: 'PDF' };
@@ -238,7 +242,7 @@ export const updateDocument = (id: string, updates: Partial<SiteDocument>): void
 export const deleteDocument = async (id: string): Promise<void> => {
   const docs = getDocuments();
   const target = docs.find(d => d.id === id);
-  if (target) {
+  if (target?.storageKey) {
     try {
       await deleteFile(target.storageKey);
     } catch (error) {

@@ -61,6 +61,8 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
   const isImage = IMAGE_EXTS.includes(ext);
   const isPdf = ext === 'pdf';
   const fmeta = getFileMeta(doc.fileName);
+  /** 첨부파일이 없는 글쓰기 게시글 */
+  const hasFile = Boolean(doc.fileName && doc.storageKey);
 
   /* 파일 본문(IndexedDB) → objectURL */
   useEffect(() => {
@@ -70,6 +72,12 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
     setLoading(true);
     setError('');
     setZoom(false);
+
+    /* 파일 없는 글은 불러올 파일이 없습니다. */
+    if (!hasFile) {
+      setLoading(false);
+      return;
+    }
 
     void (async () => {
       try {
@@ -98,7 +106,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
       cancelled = true;
       if (created) URL.revokeObjectURL(created);
     };
-  }, [doc.storageKey]);
+  }, [doc.storageKey, hasFile]);
 
   /* ESC 로 목록 돌아가기 */
   useEffect(() => {
@@ -119,18 +127,21 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
           <div className="dv-head-text">
             <h3 className="dv-title">
               {isImage && <span className="dv-tag">이미지</span>}
+              {doc.notice && <span className="dv-flag dv-flag-notice">공지</span>}
+              {doc.important && <span className="dv-flag dv-flag-important">중요</span>}
+              {doc.requireAck && <span className="dv-flag dv-flag-ack">필독</span>}
               {doc.title}
             </h3>
             <p className="dv-meta">
               {doc.category}
               {doc.subcategory && ` › ${doc.subcategory}`}
-              {` · ${fmeta.label}`}
-              {` · ${formatFileSize(doc.fileSize)}`}
+              {hasFile ? ` · ${fmeta.label}` : ' · 글'}
+              {hasFile && ` · ${formatFileSize(doc.fileSize)}`}
               {doc.period && ` · ${doc.period}`}
               {` · ${doc.version}`}
             </p>
             <p className="dv-meta dv-meta-sub">
-              📎 {doc.fileName} · ✍️ {doc.uploadedBy}
+              {hasFile ? `📎 ${doc.fileName}` : '📝 첨부파일 없는 글'} · ✍️ {doc.uploadedBy}
               {doc.createdAt && ` · 🗓️ ${fmtAt(doc.createdAt)}`}
             </p>
           </div>
@@ -146,9 +157,11 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
                 {zoom ? '🔍 화면에 맞추기' : '🔍 원본 크기'}
               </button>
             )}
-            <button type="button" className="btn btn-sm" onClick={onDownload}>
-              ⬇️ 내려받기
-            </button>
+            {hasFile && (
+              <button type="button" className="btn btn-sm" onClick={onDownload}>
+                ⬇️ 내려받기
+              </button>
+            )}
             {canManage && onDelete && (
               <button type="button" className="btn btn-sm dv-del" onClick={onDelete}>
                 🗑️ 삭제
@@ -165,7 +178,18 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
 
       {/* ---------- 본문 ---------- */}
       <div className={`dv-body${zoom ? ' dv-body--zoom' : ''}`}>
-        {loading ? (
+        {!hasFile ? (
+          <article className="dv-post">
+            {doc.body ? (
+              <p className="dv-post-body">{doc.body}</p>
+            ) : (
+              <p className="dv-post-empty">본문이 없습니다.</p>
+            )}
+            {doc.requireAck && (
+              <p className="dv-post-ack">🔔 필독 — 현장 확인이 필요한 게시글입니다.</p>
+            )}
+          </article>
+        ) : loading ? (
           <p className="dv-loading">불러오는 중…</p>
         ) : error ? (
           <p className="dv-loading">⚠️ {error}</p>

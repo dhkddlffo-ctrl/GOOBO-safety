@@ -73,6 +73,8 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [docTitle, setDocTitle] = useState('');
+  /** doc: 파일 등록 모드 / post: 파일 없이 글 작성 모드 */
+  const [writeMode, setWriteMode] = useState<'doc' | 'post'>('doc');
   const [uploadForm, setUploadForm] = useState({
     category: '',
     subcategory: '',
@@ -80,6 +82,10 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
     version: 'v1.0',
     uploadedBy: '',
     description: '',
+    body: '',
+    notice: false,
+    important: false,
+    requireAck: false,
   });
 
   /* 글 보기 — 목록을 덮어쓰는 한 장짜리 글 */
@@ -95,7 +101,7 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
   };
 
   const filtered = useMemo(() => {
-    return docs.filter(d => {
+    const list = docs.filter(d => {
       if (activeCategory !== '전체' && d.category !== activeCategory) return false;
       if (activeSub !== '전체' && d.subcategory !== activeSub) return false;
       if (searchTerm) {
@@ -103,12 +109,18 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
         return (
           d.title.toLowerCase().includes(q) ||
           d.fileName.toLowerCase().includes(q) ||
+          (d.body || '').toLowerCase().includes(q) ||
           (d.description || '').toLowerCase().includes(q) ||
           (d.period || '').toLowerCase().includes(q) ||
           (d.subcategory || '').toLowerCase().includes(q)
         );
       }
       return true;
+    });
+    /* 공지(상단 고정) → 최신순 */
+    return [...list].sort((a, b) => {
+      if (Boolean(a.notice) !== Boolean(b.notice)) return a.notice ? -1 : 1;
+      return b.createdAt.localeCompare(a.createdAt);
     });
   }, [docs, activeCategory, activeSub, searchTerm]);
 
@@ -165,10 +177,11 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
     if (file) acceptFile(file);
   };
 
-  /* ---------------- 업로드 ---------------- */
-  const openUpload = (category?: string) => {
+  /* ---------------- 업로드 / 글쓰기 ---------------- */
+  const openUpload = (category?: string, mode: 'doc' | 'post' = 'doc') => {
     const nextCategory = category || (activeCategory !== '전체' ? activeCategory : defaultCategory);
     const subs = getSubcategories(nextCategory);
+    setWriteMode(mode);
     setUploadForm(f => ({
       ...f,
       category: nextCategory,
@@ -187,6 +200,10 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
       version: 'v1.0',
       uploadedBy: '',
       description: '',
+      body: '',
+      notice: false,
+      important: false,
+      requireAck: false,
     });
   };
 
@@ -198,13 +215,25 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedFile) return alert('업로드할 파일을 선택해주세요.');
-    if (!docTitle.trim()) return alert('문서명을 입력해주세요.');
+    const isPost = writeMode === 'post';
+    if (isPost) {
+      if (!docTitle.trim()) return alert('제목을 입력해주세요.');
+      if (!uploadForm.body.trim() && !selectedFile) {
+        return alert('본문을 입력하거나 파일을 첨부해주세요.');
+      }
+    } else {
+      if (!selectedFile) return alert('업로드할 파일을 선택해주세요.');
+      if (!docTitle.trim()) return alert('문서명을 입력해주세요.');
+    }
 
     setUploading(true);
     try {
-      const storageKey = generateStorageKey(selectedFile.name);
-      await putFile(storageKey, selectedFile);
+      /* 글쓰기 모드는 파일 없이도 등록됩니다 (파일을 고른 경우에만 첨부) */
+      let storageKey = '';
+      if (selectedFile) {
+        storageKey = generateStorageKey(selectedFile.name);
+        await putFile(storageKey, selectedFile);
+      }
 
       const created: SiteDocument = {
         id: generateDocId(),
@@ -214,12 +243,16 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
         category: uploadForm.category,
         subcategory: uploadForm.subcategory || undefined,
         period: uploadForm.period.trim() || undefined,
-        fileName: selectedFile.name,
-        fileSize: selectedFile.size,
-        fileType: selectedFile.type || getExtension(selectedFile.name),
+        fileName: selectedFile ? selectedFile.name : '',
+        fileSize: selectedFile ? selectedFile.size : 0,
+        fileType: selectedFile ? selectedFile.type || getExtension(selectedFile.name) : '',
         version: uploadForm.version.trim() || 'v1.0',
         uploadedBy: uploadForm.uploadedBy.trim() || '익명',
         description: uploadForm.description.trim() || undefined,
+        body: uploadForm.body.trim() || undefined,
+        notice: uploadForm.notice || undefined,
+        important: uploadForm.important || undefined,
+        requireAck: uploadForm.requireAck || undefined,
         storageKey,
         createdAt: new Date().toISOString(),
       };
@@ -236,13 +269,17 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
         version: 'v1.0',
         uploadedBy: '',
         description: '',
+        body: '',
+        notice: false,
+        important: false,
+        requireAck: false,
       });
 
       /* 이미지 자료는 올리자마자 전체화면 글로 보여줍니다. */
-      if (isImageFile(created.fileName)) setViewDoc(created);
+      if (created.fileName && isImageFile(created.fileName)) setViewDoc(created);
     } catch (error) {
-      console.error('업로드 실패:', error);
-      alert('업로드에 실패했습니다. 저장 공간을 확인해주세요.');
+      console.error('등록 실패:', error);
+      alert('등록에 실패했습니다. 저장 공간을 확인해주세요.');
     } finally {
       setUploading(false);
     }
@@ -365,9 +402,14 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
             onChange={e => setSearchTerm(e.target.value)}
           />
         </div>
-        <button className="btn btn-primary" onClick={() => openUpload()}>
-          ＋ 문서 등록
-        </button>
+        <div className="da-toolbar-actions">
+          <button className="btn btn-secondary" onClick={() => openUpload(undefined, 'post')}>
+            ✍️ 글쓰기
+          </button>
+          <button className="btn btn-primary" onClick={() => openUpload(undefined, 'doc')}>
+            ＋ 문서 등록
+          </button>
+        </div>
       </div>
 
       {/* 소분류 필터 (선택한 분류에 소분류가 있을 때만 표시) */}
@@ -452,7 +494,11 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
                 const cmeta = resolveCategoryMeta(doc.category);
                 const no = filtered.length - idx;
                 return (
-                  <tr key={doc.id} className="da-tr" onClick={() => openView(doc)}>
+                  <tr
+                    key={doc.id}
+                    className={`da-tr${doc.notice ? ' is-notice' : ''}`}
+                    onClick={() => openView(doc)}
+                  >
                     <td className="da-c-no">{no}</td>
                     <td>
                       <div className="da-cell da-cell-cat">
@@ -473,9 +519,15 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
                           {fmeta.icon}
                         </span>
                         <span className="da-title-text">
-                          <span className="da-title-main">{doc.title}</span>
+                          <span className="da-title-main">
+                            {doc.notice && <span className="da-flag da-flag-notice">공지</span>}
+                            {doc.important && <span className="da-flag da-flag-important">중요</span>}
+                            {doc.requireAck && <span className="da-flag da-flag-ack">필독</span>}
+                            {doc.title}
+                          </span>
                           <span className="da-title-sub">
-                            📎 {doc.fileName} · {formatDateTime(doc.createdAt)}
+                            {doc.fileName ? `📎 ${doc.fileName}` : '📝 글'}
+                            {` · ${formatDateTime(doc.createdAt)}`}
                           </span>
                         </span>
                       </div>
@@ -486,7 +538,9 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
                         {fmeta.label}
                       </span>
                     </td>
-                    <td className="da-c-size">{formatFileSize(doc.fileSize)}</td>
+                    <td className="da-c-size">
+                      {doc.fileSize ? formatFileSize(doc.fileSize) : '-'}
+                    </td>
                     <td className="da-c-author">{doc.uploadedBy || '-'}</td>
                     <td>
                       <div className="da-cell da-cell-actions">
@@ -499,15 +553,17 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
                         >
                           열기
                         </button>
-                        <button
-                          className="btn btn-xs"
-                          onClick={e => {
-                            e.stopPropagation();
-                            void handleDownload(doc);
-                          }}
-                        >
-                          내려받기
-                        </button>
+                        {doc.fileName && (
+                          <button
+                            className="btn btn-xs"
+                            onClick={e => {
+                              e.stopPropagation();
+                              void handleDownload(doc);
+                            }}
+                          >
+                            내려받기
+                          </button>
+                        )}
                         {canManage && (
                           <button
                             className="btn btn-xs da-btn-del"
@@ -529,20 +585,45 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
         </div>
       )}
 
-      {/* 업로드 모달 */}
+      {/* 업로드 / 글쓰기 모달 */}
       {showUpload && (
         <div className="da-modal-backdrop" onClick={closeUpload}>
           <div className="da-modal" onClick={e => e.stopPropagation()}>
             <div className="da-modal-head">
-              <h3>문서 등록 · {siteName}</h3>
+              <h3>
+                {writeMode === 'post' ? '글쓰기' : '문서 등록'} · {siteName}
+              </h3>
               <button className="da-modal-close" onClick={closeUpload}>
                 ✕
               </button>
             </div>
 
+            <div className="da-mode-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={writeMode === 'doc'}
+                className={`da-mode-tab${writeMode === 'doc' ? ' is-active' : ''}`}
+                onClick={() => setWriteMode('doc')}
+              >
+                📎 문서 등록
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={writeMode === 'post'}
+                className={`da-mode-tab${writeMode === 'post' ? ' is-active' : ''}`}
+                onClick={() => setWriteMode('post')}
+              >
+                ✍️ 글쓰기 (파일 없이)
+              </button>
+            </div>
+
             <form className="da-modal-body" onSubmit={handleUpload}>
               <div className="da-field">
-                <label htmlFor="daCategory">문서 분류 *</label>
+                <label htmlFor="daCategory">
+                  {writeMode === 'post' ? '분류' : '문서 분류 *'}
+                </label>
                 <select
                   id="daCategory"
                   value={uploadForm.category}
@@ -583,15 +664,61 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
               )}
 
               <div className="da-field">
-                <label htmlFor="daTitle">문서명 *</label>
+                <label htmlFor="daTitle">
+                  {writeMode === 'post' ? '제목 *' : '문서명 *'}
+                </label>
                 <input
                   id="daTitle"
                   type="text"
                   value={docTitle}
                   onChange={e => setDocTitle(e.target.value)}
-                  placeholder="예: 2026년 11월 안전보건관리대장"
+                  placeholder={
+                    writeMode === 'post'
+                      ? '예: 안전점검 실시 안내'
+                      : '예: 2026년 11월 안전보건관리대장'
+                  }
                   required
                 />
+              </div>
+
+              {writeMode === 'post' && (
+                <div className="da-field">
+                  <label htmlFor="daBody">본문</label>
+                  <textarea
+                    id="daBody"
+                    rows={8}
+                    value={uploadForm.body}
+                    onChange={e => setUploadForm(f => ({ ...f, body: e.target.value }))}
+                    placeholder="공지 내용을 입력하세요. 파일 없이도 등록됩니다."
+                  />
+                </div>
+              )}
+
+              <div className="da-flags">
+                <label className="da-check">
+                  <input
+                    type="checkbox"
+                    checked={uploadForm.notice}
+                    onChange={e => setUploadForm(f => ({ ...f, notice: e.target.checked }))}
+                  />
+                  <span>📌 공지 (목록 상단 고정)</span>
+                </label>
+                <label className="da-check">
+                  <input
+                    type="checkbox"
+                    checked={uploadForm.important}
+                    onChange={e => setUploadForm(f => ({ ...f, important: e.target.checked }))}
+                  />
+                  <span>❗ 중요</span>
+                </label>
+                <label className="da-check">
+                  <input
+                    type="checkbox"
+                    checked={uploadForm.requireAck}
+                    onChange={e => setUploadForm(f => ({ ...f, requireAck: e.target.checked }))}
+                  />
+                  <span>🔔 필독 (현장 확인 필요)</span>
+                </label>
               </div>
 
               <div className="da-row">
@@ -629,7 +756,7 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
               </div>
 
               <div className="da-field">
-                <label>파일 *</label>
+                <label>{writeMode === 'post' ? '첨부파일 (선택)' : '파일 *'}</label>
                 <div
                   className={`da-drop ${dragOver ? 'drag-over' : ''} ${selectedFile ? 'has-file' : ''}`}
                   onDragOver={e => {
@@ -651,9 +778,15 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
                   ) : (
                     <>
                       <span className="da-drop-icon">📤</span>
-                      <strong>파일을 끌어다 놓거나 클릭하세요</strong>
+                      <strong>
+                        {writeMode === 'post'
+                          ? '파일을 끌어다 놓거나 클릭하세요 (선택)'
+                          : '파일을 끌어다 놓거나 클릭하세요'}
+                      </strong>
                       <span className="da-drop-hint">
-                        {ALLOWED_EXTENSIONS.join(', ')} · 최대 {formatFileSize(MAX_FILE_SIZE)}
+                        {writeMode === 'post'
+                          ? `파일 없이도 등록됩니다 · ${ALLOWED_EXTENSIONS.join(', ')} · 최대 ${formatFileSize(MAX_FILE_SIZE)}`
+                          : `${ALLOWED_EXTENSIONS.join(', ')} · 최대 ${formatFileSize(MAX_FILE_SIZE)}`}
                       </span>
                     </>
                   )}
@@ -691,7 +824,11 @@ const DocumentArchive: React.FC<DocumentArchiveProps> = ({
                   취소
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={uploading}>
-                  {uploading ? '등록 중...' : '등록하기'}
+                  {uploading
+                    ? '등록 중...'
+                    : writeMode === 'post'
+                      ? '등록하기'
+                      : '등록하기'}
                 </button>
               </div>
             </form>

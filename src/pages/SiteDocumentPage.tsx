@@ -479,8 +479,8 @@ const SiteDocumentPage: React.FC<SiteDocumentPageProps> = ({ onNavigate, presele
 
                     <div className="doc-meta-row">
                       <span>🏗️ {doc.siteName}</span>
-                      <span>📎 {doc.fileName}</span>
-                      <span>💾 {formatFileSize(doc.fileSize)}</span>
+                      <span>{doc.fileName ? `📎 ${doc.fileName}` : '📝 첨부파일 없는 글'}</span>
+                      {doc.fileName && <span>💾 {formatFileSize(doc.fileSize)}</span>}
                       <span>✍️ {doc.uploadedBy}</span>
                       <span>🗓️ {formatDateTime(doc.createdAt)}</span>
                     </div>
@@ -498,13 +498,15 @@ const SiteDocumentPage: React.FC<SiteDocumentPageProps> = ({ onNavigate, presele
                         👁️
                       </button>
                     )}
-                    <button
-                      className="doc-action-btn"
-                      title="다운로드"
-                      onClick={() => handleDownload(doc)}
-                    >
-                      ⬇️
-                    </button>
+                    {doc.fileName && doc.storageKey && (
+                      <button
+                        className="doc-action-btn"
+                        title="다운로드"
+                        onClick={() => handleDownload(doc)}
+                      >
+                        ⬇️
+                      </button>
+                    )}
                     {canManage && (
                       <button
                         className="doc-action-btn doc-action-delete"
